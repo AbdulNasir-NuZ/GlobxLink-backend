@@ -5,17 +5,18 @@ Backend-only Next.js application for public enquiries and the GlobxLink internal
 ## Setup
 
 1. Create a Supabase project.
-2. In the project root, copy `.env.example` to `.env.local`.
-3. In Supabase, open **Project Settings → API** and replace the example values with the project URL, anon/public key, and service-role key. The service-role key is server-only and must never be exposed in frontend code.
-4. Run the migrations in order in the Supabase SQL Editor:
+2. In the project root, create `.env.local` with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY`). Add `SUPABASE_SERVICE_ROLE_KEY` for the protected internal APIs and admin setup; it is server-only and must never be exposed in frontend code.
+3. Run the migrations in order in the Supabase SQL Editor:
    - `supabase/migrations/202611290001_initial_backend.sql`
    - `supabase/migrations/202611300001_phase1_backend.sql`
-5. Invite team members from the admin user-management API or Supabase Authentication. Set roles through the admin-only API; profiles are suspended rather than deleted.
-6. Restart the Next.js server after changing `.env.local`; run `npm install` and `npm run dev`.
+4. Invite team members from the admin user-management API or Supabase Authentication. Set roles through the admin-only API; profiles are suspended rather than deleted.
+5. Restart the Next.js server after changing `.env.local`; run `npm install` and `npm run dev`.
 
-The app shows a setup guide instead of crashing if Supabase credentials are missing or still contain the example placeholders. `GET /api` reports whether the backend has its required configuration. Database-backed pages and submissions remain unavailable until real credentials are provided and the migration has run.
+The app shows a setup guide instead of crashing if Supabase credentials are missing or still contain the example placeholders. `GET /api` reports whether the backend has its required configuration. Workspace reads use the publishable key with the signed-in user's session and database row-level security; protected internal APIs additionally require the service-role key. Database-backed pages and submissions remain unavailable until real credentials are provided and the migration has run.
 
 The admin workspace is available in English, Arabic, Turkish, and French. The language selector changes the interface language only; authentication and Supabase data remain unchanged.
+
+The matching coordination workspace is available at `/workspace`. It preserves the multilingual workspace interface and loads transactions, organizations, enquiries, milestones, documents, issues, and requirements from Supabase for the signed-in user. Record links open the corresponding administration pages.
 
 ## Standalone tools
 
@@ -25,6 +26,7 @@ The admin workspace is available in English, Arabic, Turkish, and French. The la
 ## Internal routes
 
 - `/login`
+- `/workspace`
 - `/admin`
 - `/admin/enquiries`
 - `/admin/organizations`
