@@ -5,18 +5,22 @@ Backend-only Next.js application for public enquiries and the GlobxLink internal
 ## Setup
 
 1. Create a Supabase project.
-2. In the project root, create `.env.local` with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY`). Add `SUPABASE_SERVICE_ROLE_KEY` for the protected internal APIs and admin setup; it is server-only and must never be exposed in frontend code.
+2. In the project root, create `.env.local` with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY`). Add `SUPABASE_SECRET_KEY` for protected internal APIs and admin setup; it is server-only and must never be exposed in frontend code. The legacy `SUPABASE_SERVICE_ROLE_KEY` is also accepted.
 3. Run the migrations in order in the Supabase SQL Editor:
    - `supabase/migrations/202611290001_initial_backend.sql`
    - `supabase/migrations/202611300001_phase1_backend.sql`
 4. Invite team members from the admin user-management API or Supabase Authentication. Set roles through the admin-only API; profiles are suspended rather than deleted.
 5. Restart the Next.js server after changing `.env.local`; run `npm install` and `npm run dev`.
 
-The app shows a setup guide instead of crashing if Supabase credentials are missing or still contain the example placeholders. `GET /api` reports whether the backend has its required configuration. Workspace reads use the publishable key with the signed-in user's session and database row-level security; protected internal APIs additionally require the service-role key. Database-backed pages and submissions remain unavailable until real credentials are provided and the migration has run.
+The app shows a setup guide instead of crashing if Supabase credentials are missing or still contain the example placeholders. `GET /api` reports whether the backend has its required configuration. Workspace reads use the publishable key with the signed-in user's session and database row-level security; protected internal APIs additionally require the server-only secret key. Database-backed pages and submissions remain unavailable until real credentials are provided and the migration has run.
 
 The admin workspace is available in English, Arabic, Turkish, and French. The language selector changes the interface language only; authentication and Supabase data remain unchanged.
 
 The matching coordination workspace is available at `/workspace`. It preserves the multilingual workspace interface and loads transactions, organizations, enquiries, milestones, documents, issues, and requirements from Supabase for the signed-in user. Record links open the corresponding administration pages.
+
+## GitHub to Vercel deployment
+
+`.github/workflows/deploy-vercel.yml` deploys the `main` branch to Vercel. Add `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` as GitHub Actions repository variables and `VERCEL_TOKEN` as a repository secret. Keep Supabase values in the Vercel project's Environment Variables, not GitHub: use `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` for the relevant Production/Preview environments. The deployment uploads source to Vercel for remote building; `.env.local` is git-ignored and is not included.
 
 ## Standalone tools
 

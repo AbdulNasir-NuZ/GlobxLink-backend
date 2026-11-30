@@ -24,14 +24,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <Image alt="GlobxLink" className="setup-logo" height={85} priority src="/globxlink-logo.png" width={170} />
           <span className="eyebrow">Backend setup required</span>
           <h1>Connect this workspace to Supabase</h1>
-          <p>The admin pages need your Supabase project URL, publishable key, and service role key. The example file contains placeholders only.</p>
+          <p>The admin pages need your Supabase project URL, publishable key, and a server-only secret key. The example file contains placeholders only.</p>
           <ol>
             <li>Copy <code>.env.example</code> to <code>.env.local</code> in the project root.</li>
             <li>In Supabase, open <strong>Project Settings → API</strong>.</li>
-            <li>Set <code>NEXT_PUBLIC_SUPABASE_URL</code>, <code>NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code> (or the legacy anon key), and <code>SUPABASE_SERVICE_ROLE_KEY</code> to the project’s actual values.</li>
+            <li>Set <code>NEXT_PUBLIC_SUPABASE_URL</code>, <code>NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code> (or the legacy anon key), and <code>SUPABASE_SECRET_KEY</code> to the project’s actual values.</li>
             <li>Run the SQL migration in <code>supabase/migrations</code>, then restart the Next.js server.</li>
           </ol>
-          <p className="setup-warning">Keep <code>SUPABASE_SERVICE_ROLE_KEY</code> private. Never add it to frontend code or expose it as a <code>NEXT_PUBLIC_</code> variable.</p>
+          <p className="setup-warning">Keep <code>SUPABASE_SECRET_KEY</code> private. Never add it to frontend code or expose it as a <code>NEXT_PUBLIC_</code> variable.</p>
         </section>
       </main>
     );

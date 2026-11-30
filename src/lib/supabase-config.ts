@@ -26,6 +26,11 @@ export function hasSupabasePublicConfig() {
   return getSupabasePublicConfig() !== null;
 }
 
+export function getSupabaseServerKey() {
+  const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  return isConfiguredValue(key) ? key : null;
+}
+
 export function hasSupabaseAdminConfig() {
-  return hasSupabasePublicConfig() && isConfiguredValue(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  return hasSupabasePublicConfig() && getSupabaseServerKey() !== null;
 }
