@@ -22,11 +22,11 @@ export async function POST(request: NextRequest) {
   const admin = createAdminClient();
   const { data: document, error } = await admin
     .from("documents")
-    .select("storage_path, restricted")
+    .select("storage_path, restricted, is_restricted")
     .eq("id", parsed.data.document_id)
     .maybeSingle();
   if (error || !document) return json(request, { error: "Document not found" }, { status: 404 });
-  if (document.restricted && auth.role === "viewer") {
+  if ((document.is_restricted ?? document.restricted) && auth.role === "viewer") {
     return json(request, { error: "Restricted document" }, { status: 403 });
   }
 

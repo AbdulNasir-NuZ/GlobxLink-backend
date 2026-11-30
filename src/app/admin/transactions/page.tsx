@@ -9,15 +9,17 @@ async function createTransaction(formData: FormData) {
   const supabase = await createServerSupabase();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) redirect("/login");
-  const year = new Date().getFullYear();
-  const reference = `GXL-${year}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
-  await supabase.from("transactions").insert({
-    reference,
+  const product = String(formData.get("product") || "").trim();
+  const { error } = await supabase.from("transactions").insert({
+    title: product,
+    product,
+    created_by: auth.user.id,
+    updated_by: auth.user.id,
     internal_owner: auth.user.id,
     corridor: String(formData.get("corridor") || "").trim() || null,
     sector: String(formData.get("sector") || "").trim() || null,
-    product: String(formData.get("product") || "").trim() || null,
   });
+  if (error) throw new Error(`Could not create transaction: ${error.message}`);
   revalidatePath("/admin/transactions");
 }
 
