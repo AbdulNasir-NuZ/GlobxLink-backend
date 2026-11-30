@@ -1,0 +1,31 @@
+function isConfiguredValue(value: string | undefined) {
+  return Boolean(value && value.trim() && !/(your-|placeholder|example)/i.test(value));
+}
+
+export function getSupabasePublicConfig() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (typeof url !== "string" || typeof key !== "string") return null;
+  if (!isConfiguredValue(url) || !isConfiguredValue(key)) return null;
+
+  try {
+    const parsedUrl = new URL(url);
+    const localHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
+    if (parsedUrl.protocol !== "https:" && !(parsedUrl.protocol === "http:" && localHosts.has(parsedUrl.hostname))) {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+
+  return { url, key };
+}
+
+export function hasSupabasePublicConfig() {
+  return getSupabasePublicConfig() !== null;
+}
+
+export function hasSupabaseAdminConfig() {
+  return hasSupabasePublicConfig() && isConfiguredValue(process.env.SUPABASE_SERVICE_ROLE_KEY);
+}
