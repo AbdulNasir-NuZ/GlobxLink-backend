@@ -224,6 +224,7 @@ const patchSchemas = {
   parties: z.object({
     contact_id: z.string().uuid().nullable().optional(),
     responsibility: z.string().trim().max(2000).nullable().optional(),
+    archived: z.boolean().optional(),
   }).refine((value) => Object.keys(value).length > 0),
   checklist: z.object({
     status: z.enum(["open", "done", "not_applicable"]).optional(),
@@ -314,6 +315,7 @@ export async function GET(
     .eq("transaction_id", id).order(config.order, { ascending: false }).range(offset, offset + limit - 1);
   const search = params.get("q")?.trim().slice(0, 100);
   if (search && config.search) query = query.ilike(config.search, `%${search}%`);
+  if (resource === "parties" && params.get("include_archived") !== "true") query = query.is("archived_at", null);
   const status = params.get("status");
   if (status && ["checklist", "issues"].includes(resource)) query = query.eq("status", status);
   if (status && ["tasks", "milestones"].includes(resource)) query = query.eq("phase1_status", status);
@@ -345,9 +347,22 @@ export async function POST(
   switch (parsed.value.resource) {
     case "parties": {
       const input = parsed.value.input;
-      const result = await admin.from("transaction_parties").insert({ ...input, transaction_id: id, created_by: createdBy }).select("*").single();
+      const result = await admin.from("transaction_parties")
+        .insert({ ...input, transaction_id: id, created_by: createdBy, updated_by: createdBy }).select("*").single();
       data = result.data;
       error = result.error;
+      if (result.error?.code === "23505") {
+        // The same organization and role was added before and archived: restore it.
+        const restored = await admin.from("transaction_parties")
+          .update({ archived_at: null, contact_id: input.contact_id ?? null, responsibility: input.responsibility ?? null, updated_by: createdBy })
+          .eq("transaction_id", id).eq("organization_id", input.organization_id).eq("role", input.role)
+          .not("archived_at", "is", null).select("*").maybeSingle();
+        if (restored.error) error = restored.error;
+        else if (restored.data) {
+          data = restored.data;
+          error = null;
+        }
+      }
       break;
     }
     case "requirements": {
@@ -524,7 +539,11 @@ export async function PATCH(
   const admin = createAdminClient();
   const input = parsed.data;
   const update: Record<string, unknown> = { ...input, updated_by: auth.user.id };
-  if (resource === "requirements") {
+  if (resource === "parties") {
+    const partyInput = input as z.infer<typeof patchSchemas.parties>;
+    delete update.archived;
+    if (partyInput.archived !== undefined) update.archived_at = partyInput.archived ? new Date().toISOString() : null;
+  } else if (resource === "requirements") {
     const requirementInput = input as z.infer<typeof patchSchemas.requirements>;
     if (requirementInput.phase1_status === "confirmed") {
       update.confirmed_by = auth.user.email ?? auth.user.id;
@@ -596,8 +615,36 @@ export async function PATCH(
   return json(request, { data: result.data });
 }
 
-export async function DELETE(request: NextRequest) {
+export async function DELETE(
+  request: NextRequest,
+  context: { params: Promise<{ id: string; resource: string }> },
+) {
   const auth = await requireRole(request, ["admin", "operations"]);
   if ("error" in auth) return json(request, { error: auth.error }, { status: auth.status });
-  return json(request, { error: "Hard deletion is disabled; archive or close this record instead." }, { status: 405 });
+  const { id, resource } = await context.params;
+  if (resource === "parties") {
+    return json(request, { error: "Parties cannot be deleted; PATCH the party with archived: true instead." }, { status: 405 });
+  }
+  if (resource !== "dependencies") {
+    return json(request, { error: "Hard deletion is disabled; archive or close this record instead." }, { status: 405 });
+  }
+
+  // A dependency is only a link between two milestones, so a wrong one can be removed.
+  if (!isUuid(id)) return json(request, { error: "Invalid transaction id" }, { status: 400 });
+  const params = request.nextUrl.searchParams;
+  const milestoneId = params.get("milestone_id");
+  const dependsOnId = params.get("depends_on_id");
+  if (!milestoneId || !dependsOnId || !isUuid(milestoneId) || !isUuid(dependsOnId)) {
+    return json(request, { error: "Valid milestone_id and depends_on_id are required" }, { status: 400 });
+  }
+  const admin = createAdminClient();
+  const result = await admin.from("milestone_dependencies").delete()
+    .eq("transaction_id", id).eq("milestone_id", milestoneId).eq("depends_on_id", dependsOnId)
+    .select("*").maybeSingle();
+  if (result.error) {
+    if (result.error.code === "P0001") return json(request, { error: result.error.message }, { status: 400 });
+    return json(request, { error: "Could not remove milestone dependency" }, { status: 500 });
+  }
+  if (!result.data) return json(request, { error: "Milestone dependency not found" }, { status: 404 });
+  return json(request, { data: result.data });
 }

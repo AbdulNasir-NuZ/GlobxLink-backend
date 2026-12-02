@@ -272,7 +272,7 @@ set requirement_key = coalesce(requirement_key, gen_random_uuid()),
     description = coalesce(nullif(description, ''), nullif(concat_ws('; ',
       nullif(product, ''), nullif(quantity, ''), nullif(quality, ''),
       nullif(packaging, ''), nullif(labelling, ''), nullif(documentation, ''),
-      nullif(delivery, ''), ''), 'Legacy requirement'),
+      nullif(delivery, '')), ''), 'Legacy requirement'),
     category = coalesce(category, 'other'::public.phase1_requirement_category),
     source = coalesce(source, 'legacy record'),
     phase1_status = coalesce(phase1_status, 'draft'::public.phase1_requirement_status)

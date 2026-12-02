@@ -27,10 +27,9 @@ const transactionSchema = z.object({
   checklist_template_id: z.string().uuid().optional(),
   stage: z.enum(["verify", "structure", "track", "coordinate"]).optional(),
   current_stage: z.enum(["verify", "structure", "track", "coordinate"]).optional(),
-  status: z.enum(["draft", "active", "on_hold", "completed", "cancelled", "closed"]).default("draft"),
-  actual_completion_date: z.iso.date().optional(),
+  // A transaction starts as draft or active; later states are reached through PATCH.
+  status: z.enum(["draft", "active"]).default("draft"),
   target_completion_date: z.iso.date().optional(),
-  cancellation_reason: z.string().trim().max(2000).optional(),
   idempotency_key: z.string().trim().min(8).max(200).optional(),
 }).superRefine((value, context) => {
   if (!value.title && !value.product && !value.product_name) {
@@ -38,12 +37,6 @@ const transactionSchema = z.object({
   }
   if (value.status !== "draft" && !value.buyer_id) {
     context.addIssue({ code: "custom", path: ["buyer_id"], message: "An active transaction requires a buyer." });
-  }
-  if (value.status === "completed" && !value.actual_completion_date) {
-    context.addIssue({ code: "custom", path: ["actual_completion_date"], message: "Completion date is required." });
-  }
-  if (value.status === "cancelled" && !value.cancellation_reason) {
-    context.addIssue({ code: "custom", path: ["cancellation_reason"], message: "Cancellation reason is required." });
   }
 });
 

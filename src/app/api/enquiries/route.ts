@@ -1,11 +1,12 @@
 import { NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase";
-import { corsHeaders, json } from "@/lib/api";
+import { clientAddress, corsHeaders, json } from "@/lib/api";
 import { requireRole } from "@/lib/auth";
 import { enquirySchema } from "@/lib/validation";
 import { hasSupabaseAdminConfig } from "@/lib/supabase-config";
 
-const submissions = new Map<string, { count: number; resetAt: number }>();
+const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+const RATE_LIMIT_MAX = 5;
 
 export async function OPTIONS(request: Request) {
   return new Response(null, { status: 204, headers: corsHeaders(request) });
@@ -28,18 +29,22 @@ export async function POST(request: NextRequest) {
       return json(request, { error: "Submission rejected" }, { status: 400 });
     }
 
-    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-    const now = Date.now();
-    const window = submissions.get(ip);
-    if (!window || window.resetAt <= now) {
-      submissions.set(ip, { count: 1, resetAt: now + 10 * 60 * 1000 });
-    } else if (window.count >= 5) {
-      return json(request, { error: "Too many submissions. Please try again later." }, { status: 429 });
-    } else {
-      window.count += 1;
+    // Counted in the database so the limit holds across serverless instances.
+    const ip = clientAddress(request);
+    const admin = createAdminClient();
+    const { count: recent, error: limitError } = await admin
+      .from("public_enquiries")
+      .select("id", { count: "exact", head: true })
+      .eq("source_ip", ip)
+      .gte("created_at", new Date(Date.now() - RATE_LIMIT_WINDOW_MS).toISOString());
+    if (limitError) {
+      console.error("Enquiry rate-limit check failed", limitError);
+      return json(request, { error: "We could not submit your enquiry. Please try again." }, { status: 500 });
+    }
+    if ((recent ?? 0) >= RATE_LIMIT_MAX) {
+      return json(request, { error: "Too many submissions. Please try again later." }, { status: 429, headers: { "Retry-After": "600" } });
     }
 
-    const admin = createAdminClient();
     const { data, error } = await admin
       .from("public_enquiries")
       .insert({

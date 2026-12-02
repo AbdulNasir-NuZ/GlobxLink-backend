@@ -19,7 +19,34 @@ function emptyWorkspacePayload(): WorkspacePayload {
   };
 }
 
-async function getWorkspacePayload(): Promise<WorkspacePayload> {
+const requirementCategories = ["product", "quantity", "quality", "packaging", "labelling", "documentation", "delivery"] as const;
+
+type RequirementRow = {
+  category: string | null;
+  description: string | null;
+  expected_value: string | null;
+  unit: string | null;
+} & Record<(typeof requirementCategories)[number], string | null>;
+
+/** Collapses the current requirement records into the one-row summary the workspace shows. */
+function summarizeRequirements(rows: RequirementRow[]): Array<Record<string, string | null>> {
+  if (!rows.length) return [];
+  const summary: Record<string, string | null> = {};
+  for (const category of requirementCategories) {
+    const current = rows
+      .filter((row) => row.category === category && row.description)
+      .map((row) => {
+        const value = [row.expected_value, row.unit].filter(Boolean).join(" ");
+        return value ? `${row.description}: ${value}` : row.description;
+      });
+    // Records created before Phase 1 kept one free-text column per category.
+    const legacy = rows.map((row) => row[category]).find(Boolean) ?? null;
+    summary[category] = current.length ? current.join("; ") : legacy;
+  }
+  return [summary];
+}
+
+async function getWorkspacePayload(selectedId: string | null): Promise<WorkspacePayload> {
   if (!hasSupabasePublicConfig()) return emptyWorkspacePayload();
 
   const supabase = await createServerSupabase();
@@ -54,12 +81,15 @@ async function getWorkspacePayload(): Promise<WorkspacePayload> {
   if (organizationsResult.error) throw new Error(`Could not load workspace organizations: ${organizationsResult.error.message}`);
   if (enquiriesResult.error) throw new Error(`Could not load workspace requests: ${enquiriesResult.error.message}`);
 
-  const transactions = transactionsResult.data ?? [];
+  // The page renders the first transaction as the selected record.
+  const loaded = transactionsResult.data ?? [];
+  const requested = selectedId ? loaded.find((item) => item.id === selectedId) : undefined;
+  const transactions = requested ? [requested, ...loaded.filter((item) => item !== requested)] : loaded;
   const selectedTransaction = transactions[0];
   const [milestonesResult, documentsResult, issuesResult, requirementsResult] = selectedTransaction
     ? await Promise.all([
       supabase.from("milestones")
-        .select("id,name,title,planned_date,due_date,status,phase1_status,responsible_party")
+        .select("id,name,title,planned_date,due_date,status,phase1_status,responsible_party,responsible_org:organizations(name)")
         .eq("transaction_id", selectedTransaction.id)
         .order("planned_date"),
       supabase.from("documents")
@@ -71,10 +101,10 @@ async function getWorkspacePayload(): Promise<WorkspacePayload> {
         .eq("transaction_id", selectedTransaction.id)
         .order("created_at", { ascending: false }),
       supabase.from("requirements")
-        .select("product,quantity,quality,packaging,labelling,documentation,delivery,created_at")
+        .select("category,description,expected_value,unit,product,quantity,quality,packaging,labelling,documentation,delivery,created_at")
         .eq("transaction_id", selectedTransaction.id)
-        .order("created_at", { ascending: false })
-        .limit(1),
+        .or("phase1_status.is.null,phase1_status.neq.superseded")
+        .order("created_at", { ascending: false }),
     ])
     : [
       { data: [], error: null },
@@ -137,7 +167,9 @@ async function getWorkspacePayload(): Promise<WorkspacePayload> {
       due_date: item.due_date,
       status: item.status,
       phase1_status: item.phase1_status,
-      responsible_party: item.responsible_party,
+      responsible_party: item.responsible_party
+        ?? (item.responsible_org as unknown as { name: string | null } | null)?.name
+        ?? null,
     })),
     documents: (documentsResult.data ?? []).map(item => ({
       id: item.id,
@@ -157,22 +189,16 @@ async function getWorkspacePayload(): Promise<WorkspacePayload> {
       due_date: item.due_date,
       responsible_org_id: item.responsible_org_id,
     })),
-    requirements: (requirementsResult.data ?? []).map(item => ({
-      product: item.product,
-      quantity: item.quantity,
-      quality: item.quality,
-      packaging: item.packaging,
-      labelling: item.labelling,
-      documentation: item.documentation,
-      delivery: item.delivery,
-    })),
+    requirements: summarizeRequirements((requirementsResult.data ?? []) as RequirementRow[]),
   };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const requestedId = new URL(request.url).searchParams.get("transaction");
+  const selectedId = requestedId && /^[0-9a-f-]{36}$/i.test(requestedId) ? requestedId : null;
   const [referencePage, payload] = await Promise.all([
     readFile(join(process.cwd(), "public", "workspace-reference.html"), "utf8"),
-    getWorkspacePayload(),
+    getWorkspacePayload(selectedId),
   ]);
   const hook = "document.querySelectorAll('[data-icon]')";
   if (!referencePage.includes(hook)) throw new Error("Workspace reference page integration point is missing.");
