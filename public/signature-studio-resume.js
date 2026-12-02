@@ -93,7 +93,7 @@ function extractResumeFields(text) {
 
 async function extractPdfText(file) {
   const pdfjsLib = await loadPdfjs();
-  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false, enableXfa: false }).promise;
   const pages = [];
 
   try {

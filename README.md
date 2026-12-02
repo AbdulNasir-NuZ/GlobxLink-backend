@@ -9,8 +9,10 @@ Backend-only Next.js application for public enquiries and the GlobxLink internal
 3. Run the migrations in order in the Supabase SQL Editor:
    - `supabase/migrations/202611290001_initial_backend.sql`
    - `supabase/migrations/202611300001_phase1_backend.sql`
-4. Invite team members from the admin user-management API or Supabase Authentication. Set roles through the admin-only API; profiles are suspended rather than deleted.
-5. Restart the Next.js server after changing `.env.local`; run `npm install` and `npm run dev`.
+   - `supabase/migrations/202612010001_review_fixes.sql`
+4. In Supabase **Authentication → Sign In / Providers**, turn off **Allow new users to sign up**. New accounts start as inactive viewers either way; an administrator activates them.
+5. Invite team members from the admin user-management API, which activates the account with the chosen role. To create the very first administrator, invite the user from Supabase Authentication and then run `update public.profiles set role = 'admin', active = true where id = '<user id>';` in the SQL Editor. Profiles are suspended rather than deleted.
+6. Restart the Next.js server after changing `.env.local`; run `npm install` and `npm run dev`.
 
 The app shows a setup guide instead of crashing if Supabase credentials are missing or still contain the example placeholders. `GET /api` reports whether the backend has its required configuration. Workspace reads use the publishable key with the signed-in user's session and database row-level security; protected internal APIs additionally require the server-only secret key. Database-backed pages and submissions remain unavailable until real credentials are provided and the migration has run.
 
@@ -18,9 +20,17 @@ The admin workspace is available in English, Arabic, Turkish, and French. The la
 
 The matching coordination workspace is available at `/workspace`. It preserves the multilingual workspace interface and loads transactions, organizations, enquiries, milestones, documents, issues, and requirements from Supabase for the signed-in user. Record links open the corresponding administration pages.
 
+## Checks
+
+- `npm run check` — lint, typecheck and unit/route tests.
+- `npm run test:db` — needs Docker. Upgrades a database that already has the earlier migrations and data, then applies every migration to an empty Postgres 17, and checks the database rules: lifecycle, checklists, issues, parties, documents and row-level security.
+- `npm run build` — production build.
+
+`.github/workflows/ci.yml` runs all of these, plus a production dependency audit, on every pull request and on `main`.
+
 ## GitHub to Vercel deployment
 
-`.github/workflows/deploy-vercel.yml` deploys the `main` branch to Vercel. Add `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` as GitHub Actions repository variables and `VERCEL_TOKEN` as a repository secret. Keep Supabase values in the Vercel project's Environment Variables, not GitHub: use `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` for the relevant Production/Preview environments. The deployment uploads source to Vercel for remote building; `.env.local` is git-ignored and is not included.
+`.github/workflows/deploy-vercel.yml` deploys `main` to Vercel after the CI workflow passes for that commit. Add `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` as GitHub Actions repository variables and `VERCEL_TOKEN` as a repository secret. Keep Supabase values in the Vercel project's Environment Variables, not GitHub: use `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` for the relevant Production/Preview environments. The deployment uploads source to Vercel for remote building; `.env.local` is git-ignored and is not included.
 
 ## Standalone tools
 
@@ -54,8 +64,8 @@ The matching coordination workspace is available at `/workspace`. It preserves t
 - `GET /api/enquiries`
 - `GET|POST /api/transactions`
 - `GET|PATCH /api/transactions/[id]`
-- `GET|POST|PATCH /api/transactions/[id]/resources/[resource]` — parties, requirements, verifications, checklists, assessments, milestones, dependencies, tasks, events, inspections, issues, and decisions. Hard deletion is disabled.
-- `GET|POST /api/transactions/[id]/documents` — private uploads (20 MB maximum; allow-listed file types); `POST /api/documents/signed-url` issues short-lived download URLs.
+- `GET|POST|PATCH /api/transactions/[id]/resources/[resource]` — parties, requirements, verifications, checklists, assessments, milestones, dependencies, tasks, events, inspections, issues, and decisions. Parties are archived with `PATCH ...?record_id=<id>` and `{ "archived": true }`; adding the same organisation and role again restores it. A wrong milestone dependency can be removed with `DELETE .../resources/dependencies?milestone_id=<id>&depends_on_id=<id>`. Other hard deletion is disabled.
+- `GET|POST /api/transactions/[id]/documents` — private documents (allow-listed file types, 20 MB maximum). Files up to 4 MB can be sent directly as `multipart/form-data`. Larger files: `POST /api/transactions/[id]/documents/upload-url` with `file_name`, `mime_type` and `size_bytes`, `PUT` the file to the returned `upload_url`, then `POST /api/transactions/[id]/documents` as JSON with the returned `storage_key` and the document metadata. `POST /api/documents/signed-url` issues short-lived download URLs.
 - `GET /api/transactions/[id]/export` — transaction-linked JSON bundle with normalized CSV and document index; exports are audited.
 - `GET|POST /api/organizations`; `GET|PATCH /api/organizations/[id]`; contact routes under `/api/organizations/[id]/contacts`.
 - `GET|POST /api/checklist-templates` — template changes create a new version.
@@ -65,6 +75,10 @@ The matching coordination workspace is available at `/workspace`. It preserves t
 - `GET /api/search`
 
 Internal APIs require a bearer access token from Supabase Auth. Write operations require an active `admin` or `operations` profile, except user administration and checklist-template management, which are admin-only. Transaction creation accepts an `Idempotency-Key` header to make retries safe.
+
+Transactions start as `draft` or `active` and follow a fixed lifecycle, enforced in the database: draft → active or cancelled; active → on hold, completed or cancelled; on hold → active or cancelled; completed → closed or back to active. Cancelled and closed are final, and a closed transaction is read-only. Completing or closing requires every mandatory checklist item to be done or marked not applicable; an active transaction needs a buyer; completion needs a completion date and cancellation a reason. Setting a buyer or supplier on the transaction and adding one as a party keep each other in step.
+
+Public enquiries are limited to five per source address per ten minutes, counted in the database.
 
 Set `PUBLIC_API_ALLOWED_ORIGIN` to the frontend deployment origin. Never expose `SUPABASE_SERVICE_ROLE_KEY` to browser code.
 

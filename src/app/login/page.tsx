@@ -27,7 +27,9 @@ export default function LoginPage() {
         setLoading(false);
         return;
       }
-      const next = new URLSearchParams(window.location.search).get("next") || "/admin";
+      // Only same-site paths: "//host" or "/\\host" would leave the site.
+      const requested = new URLSearchParams(window.location.search).get("next") ?? "";
+      const next = /^\/(?![/\\])/.test(requested) ? requested : "/admin";
       router.replace(next);
       router.refresh();
     } catch (signInError) {

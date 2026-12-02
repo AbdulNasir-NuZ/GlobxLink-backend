@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Third-party bundles copied from node_modules (pdf.js, mammoth).
+    "public/vendor/**",
   ]),
 ]);
 

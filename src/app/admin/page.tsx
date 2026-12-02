@@ -8,7 +8,7 @@ export default async function AdminHome() {
   const [enquiries, transactions, tasks, organizations] = await Promise.all([
     supabase.from("public_enquiries").select("id", { count: "exact", head: true }).eq("status", "new"),
     supabase.from("transactions").select("id", { count: "exact", head: true }).eq("status", "active"),
-    supabase.from("tasks").select("id", { count: "exact", head: true }).eq("status", "open"),
+    supabase.from("tasks").select("id", { count: "exact", head: true }).in("phase1_status", ["open", "in_progress", "awaiting_response"]),
     supabase.from("organizations").select("id", { count: "exact", head: true }).is("archived_at", null),
   ]);
 
