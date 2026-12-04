@@ -83,3 +83,6 @@ Public enquiries are limited to five per source address per ten minutes, counted
 Set `PUBLIC_API_ALLOWED_ORIGIN` to the frontend deployment origin. Never expose `SUPABASE_SERVICE_ROLE_KEY` to browser code.
 
 The transaction export JSON format is `globxlink-phase1-export-v1`. It contains grouped transaction records, a `document_index`, and a `csv` field with the same records in normalized CSV form. It includes metadata only; private file bytes remain in Supabase Storage.
+
+
+globxlink --- Turkey
