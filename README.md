@@ -5,13 +5,13 @@ Backend-only Next.js application for public enquiries and the GlobxLink internal
 ## Setup
 
 1. Create a Supabase project.
-2. In the project root, create `.env.local` with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY`). Add `SUPABASE_SECRET_KEY` for protected internal APIs and admin setup; it is server-only and must never be exposed in frontend code. The legacy `SUPABASE_SERVICE_ROLE_KEY` is also accepted.
+2. In the project root, create `.env.local` with `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (or the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY`). Add `SUPABASE_SECRET_KEY` for protected internal APIs and admin setup; it is server-only and must never be exposed in frontend code. The legacy `SUPABASE_SERVICE_ROLE_KEY` is also accepted.
 3. Run the migrations in order in the Supabase SQL Editor:
    - `supabase/migrations/202611290001_initial_backend.sql`
    - `supabase/migrations/202611300001_phase1_backend.sql`
    - `supabase/migrations/202612010001_review_fixes.sql`
 4. In Supabase **Authentication → Sign In / Providers**, turn off **Allow new users to sign up**. New accounts start as inactive viewers either way; an administrator activates them.
-5. Invite team members from the admin user-management API, which activates the account with the chosen role. To create the very first administrator, invite the user from Supabase Authentication and then run `update public.profiles set role = 'admin', active = true where id = '<user id>';` in the SQL Editor. Profiles are suspended rather than deleted.
+5. Invite team members from the admin user-management API, which activates the account with the chosen role. To create the first administrator, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (and optionally `USER_EMAIL` and `USER_PASSWORD` for a read-only viewer) in `.env.local` and run `npm run setup:users` after the migrations. It creates each account, or resets the password of an existing one, and activates it with that role. Alternatively, invite the user from Supabase Authentication and then run `update public.profiles set role = 'admin', active = true where id = '<user id>';` in the SQL Editor. Profiles are suspended rather than deleted.
 6. Restart the Next.js server after changing `.env.local`; run `npm install` and `npm run dev`.
 
 The app shows a setup guide instead of crashing if Supabase credentials are missing or still contain the example placeholders. `GET /api` reports whether the backend has its required configuration. Workspace reads use the publishable key with the signed-in user's session and database row-level security; protected internal APIs additionally require the server-only secret key. Database-backed pages and submissions remain unavailable until real credentials are provided and the migration has run.
@@ -30,7 +30,7 @@ The matching coordination workspace is available at `/workspace`. It preserves t
 
 ## GitHub to Vercel deployment
 
-`.github/workflows/deploy-vercel.yml` deploys `main` to Vercel after the CI workflow passes for that commit. Add `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` as GitHub Actions repository variables and `VERCEL_TOKEN` as a repository secret. Keep Supabase values in the Vercel project's Environment Variables, not GitHub: use `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` for the relevant Production/Preview environments. The deployment uploads source to Vercel for remote building; `.env.local` is git-ignored and is not included.
+`.github/workflows/deploy-vercel.yml` deploys `main` to Vercel after the CI workflow passes for that commit. Add `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` as GitHub Actions repository variables and `VERCEL_TOKEN` as a repository secret. Keep Supabase values in the Vercel project's Environment Variables, not GitHub: use `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` for the relevant Production/Preview environments. The deployment uploads source to Vercel for remote building; `.env.local` is git-ignored and is not included.
 
 ## Standalone tools
 

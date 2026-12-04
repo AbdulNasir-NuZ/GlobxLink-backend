@@ -28,7 +28,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <ol>
             <li>Copy <code>.env.example</code> to <code>.env.local</code> in the project root.</li>
             <li>In Supabase, open <strong>Project Settings → API</strong>.</li>
-            <li>Set <code>NEXT_PUBLIC_SUPABASE_URL</code>, <code>NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code> (or the legacy anon key), and <code>SUPABASE_SECRET_KEY</code> to the project’s actual values.</li>
+            <li>Set <code>SUPABASE_URL</code>, <code>SUPABASE_PUBLISHABLE_KEY</code> (or the legacy anon key), and <code>SUPABASE_SECRET_KEY</code> to the project’s actual values.</li>
             <li>Run the SQL migration in <code>supabase/migrations</code>, then restart the Next.js server.</li>
           </ol>
           <p className="setup-warning">Keep <code>SUPABASE_SECRET_KEY</code> private. Never add it to frontend code or expose it as a <code>NEXT_PUBLIC_</code> variable.</p>

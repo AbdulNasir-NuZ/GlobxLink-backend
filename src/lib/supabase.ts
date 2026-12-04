@@ -4,7 +4,7 @@ import { getSupabasePublicConfig, getSupabaseServerKey } from "./supabase-config
 export function createAdminClient() {
   const config = getSupabasePublicConfig();
   if (!config) {
-    throw new Error("Supabase public configuration is missing. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (or NEXT_PUBLIC_SUPABASE_ANON_KEY) in .env.local.");
+    throw new Error("Supabase public configuration is missing. Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY (or NEXT_PUBLIC_SUPABASE_ANON_KEY) in .env.local.");
   }
   const key = getSupabaseServerKey();
   if (!key) {
