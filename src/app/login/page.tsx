@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { createBrowserSupabase } from "@/lib/supabase-browser";
 import { hasSupabasePublicConfig } from "@/lib/supabase-config";
 
 export default function LoginPage() {
@@ -20,10 +19,14 @@ export default function LoginPage() {
     setLoading(true);
     setError("");
     try {
-      const supabase = createBrowserSupabase();
-      const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
-      if (signInError) {
-        setError(signInError.message);
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { error?: string } | null;
+        setError(body?.error ?? "Sign-in failed. Please try again.");
         setLoading(false);
         return;
       }
