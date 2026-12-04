@@ -11,7 +11,7 @@ export async function OPTIONS(request: Request) {
 const inviteSchema = z.object({
   email: z.email(),
   display_name: z.string().trim().min(1).max(200),
-  role: z.enum(["admin", "operations", "viewer"]).default("viewer"),
+  role: z.enum(["admin", "operations", "viewer", "user"]).default("viewer"),
 });
 
 export async function GET(request: NextRequest) {

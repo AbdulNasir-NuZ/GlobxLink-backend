@@ -3,18 +3,12 @@ import Image from "next/image";
 import { redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase-server";
 import { hasSupabaseAdminConfig } from "@/lib/supabase-config";
+import { signOut } from "@/app/auth-actions";
 import { getAdminLanguage, translate } from "@/lib/admin-i18n";
 import AdminLanguagePicker from "./AdminLanguagePicker";
 import AdminNavigation from "./AdminNavigation";
 
 export const dynamic = "force-dynamic";
-
-async function signOut() {
-  "use server";
-  const supabase = await createServerSupabase();
-  await supabase.auth.signOut();
-  redirect("/login");
-}
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   if (!hasSupabaseAdminConfig()) {
@@ -47,6 +41,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     .eq("id", auth.user.id)
     .maybeSingle();
   if (!profile?.active) redirect("/login");
+  if (profile.role !== "admin") redirect(profile.role === "user" ? "/dashboard" : "/workspace");
 
   const language = await getAdminLanguage();
   const t = (text: string) => translate(language, text);

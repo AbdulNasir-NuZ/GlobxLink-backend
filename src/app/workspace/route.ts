@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { NextRequest } from "next/server";
 import { createServerSupabase } from "@/lib/supabase-server";
 import { hasSupabasePublicConfig } from "@/lib/supabase-config";
 import { createWorkspaceBridge, type WorkspacePayload } from "./workspace-bridge";
@@ -189,16 +190,22 @@ async function getWorkspacePayload(selectedId: string | null): Promise<Workspace
       due_date: item.due_date,
       responsible_org_id: item.responsible_org_id,
     })),
-    requirements: summarizeRequirements((requirementsResult.data ?? []) as RequirementRow[]),
+    requirements: (requirementsResult.data ?? []).map(item => ({
+      product: item.product,
+      quantity: item.quantity,
+      quality: item.quality,
+      packaging: item.packaging,
+      labelling: item.labelling,
+      documentation: item.documentation,
+      delivery: item.delivery,
+    })),
   };
 }
 
-export async function GET(request: Request) {
-  const requestedId = new URL(request.url).searchParams.get("transaction");
-  const selectedId = requestedId && /^[0-9a-f-]{36}$/i.test(requestedId) ? requestedId : null;
+export async function GET(request: NextRequest) {
   const [referencePage, payload] = await Promise.all([
     readFile(join(process.cwd(), "public", "workspace-reference.html"), "utf8"),
-    getWorkspacePayload(selectedId),
+    getWorkspacePayload(request.nextUrl.searchParams.get("transaction")),
   ]);
   const hook = "document.querySelectorAll('[data-icon]')";
   if (!referencePage.includes(hook)) throw new Error("Workspace reference page integration point is missing.");

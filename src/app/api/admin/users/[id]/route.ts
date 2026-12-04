@@ -9,7 +9,7 @@ export async function OPTIONS(request: Request) {
 }
 
 const updateSchema = z.object({
-  role: z.enum(["admin", "operations", "viewer"]).optional(),
+  role: z.enum(["admin", "operations", "viewer", "user"]).optional(),
   active: z.boolean().optional(),
   display_name: z.string().trim().min(1).max(200).nullable().optional(),
 }).refine((value) => Object.keys(value).length > 0);
