@@ -1,6 +1,6 @@
 .page { min-height: 100vh; display: flex; flex-direction: column; background: #fff; color: #19345b; }
 .hero { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 48px 24px; }
-.logo { height: 72px; width: auto; margin-bottom: 36px; }
+.logo { height: 72px; width: auto; margin-bottom: 28px; }
 .hero h1 { margin: 0 0 14px; max-width: 640px; color: #0b296c; font-size: clamp(32px, 5vw, 48px); line-height: 1.15; letter-spacing: -.02em; }
 .hero p { margin: 0; max-width: 480px; color: #5b6f86; font-size: 17px; line-height: 1.6; }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 36px; }
@@ -10,3 +10,9 @@
 .secondary { color: #0b296c; border: 1px solid #cbd6e1; }
 .secondary:hover { border-color: #0b296c; background: #f5f8fc; }
 .footer { padding: 20px; text-align: center; color: #8293a8; font-size: 13px; }
+.status { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 22px; padding: 6px 14px; border-radius: 999px; border: 1px solid; font-size: 13px; font-weight: 700; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.connected { color: #13795b; background: #ecfaf4; border-color: #b6e8d3; }
+.connected .dot { box-shadow: 0 0 0 3px rgba(19, 121, 91, .18); }
+.setup { color: #9a6200; background: #fff7e6; border-color: #f4dba6; }
+.down { color: #b42318; background: #fef1f0; border-color: #f6c7c2; }
