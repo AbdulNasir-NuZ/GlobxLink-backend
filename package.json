@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "setup:users": "node --env-file=.env.local scripts/setup-users.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
