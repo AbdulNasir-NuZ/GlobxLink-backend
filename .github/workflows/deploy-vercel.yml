@@ -18,24 +18,32 @@ jobs:
   deploy:
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
     steps:
+      # Without these settings, Vercel's own GitHub integration deploys main instead, so skip quietly.
+      - name: Check Vercel settings
+        id: settings
+        run: |
+          if [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID" ] && [ -n "$VERCEL_TOKEN" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Skipping: set VERCEL_ORG_ID and VERCEL_PROJECT_ID (variables) and VERCEL_TOKEN (secret) to deploy from this workflow."
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.settings.outputs.ready == 'true'
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
 
       - name: Link Vercel project
-        env:
-          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        if: steps.settings.outputs.ready == 'true'
         run: |
-          test -n "$VERCEL_ORG_ID" || { echo "Missing VERCEL_ORG_ID repository variable"; exit 1; }
-          test -n "$VERCEL_PROJECT_ID" || { echo "Missing VERCEL_PROJECT_ID repository variable"; exit 1; }
           mkdir -p .vercel
           node -e 'require("node:fs").writeFileSync(".vercel/project.json", JSON.stringify({orgId: process.env.VERCEL_ORG_ID, projectId: process.env.VERCEL_PROJECT_ID}))'
 
       - name: Deploy production
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: |
-          test -n "$VERCEL_TOKEN" || { echo "Missing VERCEL_TOKEN repository secret"; exit 1; }
-          npx --yes vercel@latest deploy --prod --yes --token="$VERCEL_TOKEN"
+        if: steps.settings.outputs.ready == 'true'
+        run: npx --yes vercel@latest deploy --prod --yes --token="$VERCEL_TOKEN"
