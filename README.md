@@ -92,3 +92,5 @@ The transaction export JSON format is `globxlink-phase1-export-v1`. It contains 
 
 
 globxlink --- Turkey
+
+https://globxlink-backend.vercel.app/
