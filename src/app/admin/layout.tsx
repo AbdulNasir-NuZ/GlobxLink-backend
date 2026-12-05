@@ -5,8 +5,12 @@ import { createServerSupabase } from "@/lib/supabase-server";
 import { hasSupabaseAdminConfig } from "@/lib/supabase-config";
 import { signOut } from "@/app/auth-actions";
 import { getAdminLanguage, translate } from "@/lib/admin-i18n";
+import { getDbStatus } from "@/lib/db-status";
+import { guides, guideTitles } from "@/lib/reference-content";
 import AdminLanguagePicker from "./AdminLanguagePicker";
 import AdminNavigation from "./AdminNavigation";
+import ThemeToggle from "./ThemeToggle";
+import { cookies } from "next/headers";
 
 export const dynamic = "force-dynamic";
 
@@ -43,10 +47,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!profile?.active) redirect("/login");
   if (profile.role !== "admin") redirect(profile.role === "user" ? "/dashboard" : "/workspace");
 
-  const language = await getAdminLanguage();
+  const [language, db, cookieStore] = await Promise.all([getAdminLanguage(), getDbStatus(), cookies()]);
+  const theme = cookieStore.get("gxl-theme")?.value === "dark" ? "dark" : "light";
   const t = (text: string) => translate(language, text);
   const navigation = [
-    { href: "/admin", label: t("Operations") },
+    { href: "/admin", label: t("Dashboard") },
     { href: "/admin/enquiries", label: t("Enquiries") },
     { href: "/admin/transactions", label: t("Transactions") },
     { href: "/admin/requirements", label: t("Requirements") },
@@ -62,27 +67,45 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin/decisions", label: t("Decisions") },
     { href: "/admin/audit", label: t("Audit") },
   ];
+  const management = [
+    ...guides.map((guide) => ({ href: `/admin/guides/${guide}`, label: t(guideTitles[guide]) })),
+    { href: "/admin/reports", label: t("Reports") },
+  ];
 
   return (
-    <div className="admin-shell">
+    <div className="admin-shell" data-theme={theme}>
       <aside className="admin-sidebar">
         <Link className="brand" href="/admin" aria-label="GlobxLink admin home">
           <Image alt="GlobxLink" height={85} priority src="/globxlink-logo.png" width={170} />
         </Link>
         <div className="sidebar-section-label">{t("Operations")}</div>
         <AdminNavigation items={navigation} label={t("Operations navigation")} />
+        <div className="sidebar-section-label">{t("Management")}</div>
+        <AdminNavigation items={management} label={t("Reference guides")} />
         <div className="profile">
           <strong>{profile.display_name || auth.user.email}</strong>
           <span>{t(profile.role)}</span>
+          <a className="logout-button" href="/workspace">{t("Open workspace")}</a>
           <form action={signOut}><button className="logout-button" type="submit">{t("Sign out")}</button></form>
         </div>
       </aside>
       <main className="admin-main">
         <header className="admin-topbar">
           <div className="topbar-title">{t("Operations")}</div>
-          <AdminLanguagePicker currentLanguage={language} label={t("Language")} />
+          <div className="topbar-actions">
+            <ThemeToggle initial={theme} labels={{ dark: t("Dark theme"), light: t("Light theme") }} />
+            <AdminLanguagePicker currentLanguage={language} label={t("Language")} />
+          </div>
         </header>
-        <div className="admin-content">{children}</div>
+        <div className="admin-content">
+          {db.state !== "connected" && (
+            <p className="setup-warning admin-setup" role="status">
+              <strong>{t("Setup required")}:</strong>{" "}
+              {db.label === "Migrations needed" ? t("The database schema is out of date. Run every migration in supabase/migrations, then reload.") : `${db.label} — ${db.detail}`}
+            </p>
+          )}
+          {children}
+        </div>
       </main>
     </div>
   );

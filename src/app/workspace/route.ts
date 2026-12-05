@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 function emptyWorkspacePayload(): WorkspacePayload {
   return {
     connected: false,
+    account: null,
     transactions: [],
     organizations: [],
     enquiries: [],
@@ -56,7 +57,7 @@ async function getWorkspacePayload(selectedId: string | null): Promise<Workspace
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("active")
+    .select("active, role, display_name")
     .eq("id", auth.user.id)
     .maybeSingle();
   if (profileError) throw new Error(`Could not verify workspace access: ${profileError.message}`);
@@ -121,6 +122,7 @@ async function getWorkspacePayload(selectedId: string | null): Promise<Workspace
 
   return {
     connected: true,
+    account: { email: auth.user.email ?? null, name: profile.display_name ?? null, role: profile.role ?? null },
     transactions: transactions.map(item => ({
       id: item.id,
       reference: item.reference,
@@ -190,22 +192,27 @@ async function getWorkspacePayload(selectedId: string | null): Promise<Workspace
       due_date: item.due_date,
       responsible_org_id: item.responsible_org_id,
     })),
-    requirements: (requirementsResult.data ?? []).map(item => ({
-      product: item.product,
-      quantity: item.quantity,
-      quality: item.quality,
-      packaging: item.packaging,
-      labelling: item.labelling,
-      documentation: item.documentation,
-      delivery: item.delivery,
-    })),
+    requirements: summarizeRequirements((requirementsResult.data ?? []) as RequirementRow[]),
   };
 }
 
 export async function GET(request: NextRequest) {
+  const requestedId = request.nextUrl.searchParams.get("transaction");
+  const selectedId = requestedId && /^[0-9a-f-]{36}$/i.test(requestedId) ? requestedId : null;
   const [referencePage, payload] = await Promise.all([
     readFile(join(process.cwd(), "public", "workspace-reference.html"), "utf8"),
-    getWorkspacePayload(request.nextUrl.searchParams.get("transaction")),
+    getWorkspacePayload(selectedId).catch((error: unknown): WorkspacePayload => {
+      // Show the reason in the page rather than a bare 500.
+      console.error("workspace load failed", error);
+      const message = error instanceof Error ? error.message : String(error);
+      const schema = /does not exist|schema cache|Could not find/i.test(message);
+      return {
+        ...emptyWorkspacePayload(),
+        problem: schema
+          ? "The database schema is out of date. Run every migration in supabase/migrations, then reload."
+          : "Workspace records could not be loaded. Try again shortly.",
+      };
+    }),
   ]);
   const hook = "document.querySelectorAll('[data-icon]')";
   if (!referencePage.includes(hook)) throw new Error("Workspace reference page integration point is missing.");

@@ -57,6 +57,12 @@ The matching coordination workspace is available at `/workspace`. It preserves t
 - `/admin/issues`
 - `/admin/decisions`
 - `/admin/audit`
+- `/admin/reports`
+- `/admin/guides/checks`, `/admin/guides/changes`, `/admin/guides/fees`, `/admin/guides/corridors` — reference guides from the V1.2 admin design
+- `POST /logout` — ends the session and returns to `/login`
+- `scripts/apply-migrations.sh check|apply <file>` — runs migrations against the linked Supabase database with `psql` in Docker; needs `SUPABASE_DB_PASSWORD` in `.env.local`
+
+`src/proxy.ts` (Next 16's name for middleware) refreshes the Supabase session and sends signed-out visitors of `/admin` to `/login?next=…`. `/workspace` is public: signed-out visitors see the illustrative V1.3 workspace, signed-in users see live Supabase records. The landing, login, admin and workspace pages share one language choice (English, Arabic, Turkish, French), stored in the `gxl-language` cookie. The landing page offers **User login** (returns to `/workspace`) and **Admin login** (returns to `/admin`).
 
 ## Public and internal API routes
 

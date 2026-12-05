@@ -1,5 +1,7 @@
 export type WorkspacePayload = {
   connected: boolean;
+  problem?: string;
+  account: { email: string | null; name: string | null; role: string | null } | null;
   transactions: Array<Record<string, string | number | null>>;
   organizations: Array<Record<string, string | null>>;
   enquiries: Array<Record<string, string | null>>;
@@ -80,12 +82,18 @@ const frenchTranslations: Record<string, string> = {
   "No requirements recorded for this transaction.": "Aucune exigence enregistrée pour cette transaction.",
   "Connect Supabase and sign in to load live workspace records.": "Connectez Supabase et connectez-vous pour charger les données à jour de l’espace de travail.",
   "Records on this page are loaded from your authenticated Supabase workspace.": "Les données de cette page proviennent de votre espace de travail Supabase authentifié.",
+  "Sign out": "Se déconnecter",
+  "Sign in": "Se connecter",
+  "Setup required": "Configuration requise",
+  "The database schema is out of date. Run every migration in supabase/migrations, then reload.": "Le schéma de la base de données n’est pas à jour. Exécutez toutes les migrations de supabase/migrations, puis rechargez la page.",
+  "Workspace records could not be loaded. Try again shortly.": "Les données de l’espace de travail n’ont pas pu être chargées. Réessayez dans un instant.",
+  "Administration": "Administration",
   "Live · Supabase": "Supabase connecté",
   "Supabase connected": "Supabase connecté",
   "Supabase not connected": "Supabase non connecté",
   "Live workspace": "Espace de travail en direct",
   "Authenticated · Supabase": "Authentifié · Supabase",
-  "Configure Supabase to load live records · V1.2": "Configurez Supabase pour charger les données à jour · V1.2",
+  "Configure Supabase to load live records · V1.3": "Configurez Supabase pour charger les données à jour · V1.3",
   "Live transaction records": "Transactions à jour",
   "Milestones complete": "Jalons terminés",
   "Recorded for selected transaction": "Enregistrés pour la transaction sélectionnée",
@@ -238,6 +246,45 @@ const frenchTranslations: Record<string, string> = {
   "Costs such as product inspections, laboratory testing or on-ground visits are quoted separately and passed through at cost (or at an agreed rate).": "Les coûts d’inspection des produits, d’analyses en laboratoire ou de visites sur place sont chiffrés séparément et facturés au coût réel ou au tarif convenu.",
   "Fees reflect requirements, complexity and coordination, not simply the value of the goods. Ongoing support may be arranged through defined coordination retainers.": "Les honoraires dépendent des exigences, de la complexité et de la coordination, et non uniquement de la valeur des marchandises. Un accompagnement continu peut être organisé au moyen d’un forfait de coordination défini.",
   "Clear scope. Transparent fees. No unexpected commitments.": "Un périmètre clair. Des honoraires transparents. Aucun engagement inattendu.",
+  "Trade corridors & sectors": "Corridors commerciaux et secteurs",
+  "Current commercial focus and future expansion": "Priorité commerciale actuelle et expansion future",
+  "Africa — Demand Market": "Afrique — Marché de la demande",
+  "African SMEs and businesses seeking reliable cross-border trade execution.": "PME et entreprises africaines recherchant une exécution fiable de leurs échanges transfrontaliers.",
+  "Türkiye — Current Provider-Network Focus": "Türkiye — Priorité actuelle du réseau de prestataires",
+  "Manufacturers, suppliers and service providers across the initial focus sectors.": "Fabricants, fournisseurs et prestataires de services des secteurs prioritaires initiaux.",
+  "China — Expansion Market": "Chine — Marché d’expansion",
+  "Provider-network development and future corridor expansion.": "Développement du réseau de prestataires et extension future des corridors.",
+  "Current: Türkiye to Africa": "Actuel : de la Türkiye vers l’Afrique",
+  "Developing pilot: Africa to Türkiye": "Pilote en développement : de l’Afrique vers la Türkiye",
+  "Packaging & Industrial Supplies": "Emballages et fournitures industrielles",
+  "Packaging materials, industrial packaging, consumables and essential business supplies.": "Matériaux d’emballage, emballages industriels, consommables et fournitures essentielles.",
+  "Approved sector list: remaining categories not specified in the requirements document.": "Liste des secteurs approuvés : les autres catégories ne sont pas précisées dans le document d’exigences.",
+  "Service scope": "Périmètre des services",
+  "Provider Request": "Demande de prestataire",
+  "Trade Readiness & Coordination Assessment": "Évaluation de préparation commerciale et de coordination",
+  "Who it is for": "À qui s’adresse le service",
+  "Businesses seeking relevant provider options.": "Entreprises recherchant des prestataires pertinents.",
+  "Businesses preparing or coordinating a specific cross-border transaction.": "Entreprises préparant ou coordonnant une transaction transfrontalière précise.",
+  "Problem": "Problème",
+  "Limited visibility into available provider options.": "Visibilité limitée sur les prestataires disponibles.",
+  "Unclear requirements, evidence, responsibilities and outstanding actions.": "Exigences, preuves, responsabilités et actions en attente peu claires.",
+  "What GlobxLink does": "Ce que fait GlobxLink",
+  "Review a requirement and identify relevant provider options based on available information.": "Examiner un besoin et identifier des prestataires pertinents d’après les informations disponibles.",
+  "Review a specific transaction, its requirements, available evidence and outstanding actions.": "Examiner une transaction précise, ses exigences, les preuves disponibles et les actions en attente.",
+  "What you receive": "Ce que vous recevez",
+  "A structured shortlist based on available information.": "Une liste restreinte structurée d’après les informations disponibles.",
+  "A scoped assessment of requirements, evidence and outstanding actions.": "Une évaluation délimitée des exigences, des preuves et des actions en attente.",
+  "Outside scope": "Hors périmètre",
+  "A shortlist does not guarantee availability, suitability or commercial terms.": "Une liste restreinte ne garantit ni la disponibilité, ni l’adéquation, ni les conditions commerciales.",
+  "No escrow, fund holding, freight handling or guaranteed transaction outcomes.": "Ni séquestre, ni détention de fonds, ni gestion du fret, ni résultat de transaction garanti.",
+  "Pricing": "Tarification",
+  "Fixed fee for defined scope.": "Honoraires fixes pour un périmètre défini.",
+  "Fixed assessment fee; execution coordination priced by project.": "Honoraires fixes pour l’évaluation ; coordination de l’exécution tarifée par projet.",
+  "Every engagement is scoped before work begins. Our fees reflect the requirements, complexity and coordination involved, not simply the value of the goods being traded.": "Chaque mission est délimitée avant le début des travaux. Nos honoraires reflètent les exigences, la complexité et la coordination nécessaires, et pas seulement la valeur des marchandises.",
+  "We use fixed fees for defined assessments and provider requests, and project-based fees for transaction execution coordination. Ongoing support can be arranged through defined coordination retainers.": "Nous appliquons des honoraires fixes aux évaluations définies et aux demandes de prestataires, et des honoraires par projet à la coordination de l’exécution. Un accompagnement continu peut être organisé au moyen de forfaits de coordination définis.",
+  "Any external costs, including inspections, laboratory testing, travel and other third-party services, are identified separately and agreed with you in advance.": "Tous les frais externes (inspections, analyses en laboratoire, déplacements et autres services de tiers) sont identifiés séparément et convenus avec vous à l’avance.",
+  "Evidence legend": "Légende des preuves",
+  "Provider statement ≠ direct check ≠ specialist finding. No blanket certification.": "Déclaration du prestataire ≠ vérification directe ≠ conclusion d’un spécialiste. Aucune certification générale.",
 };
 
 export function createWorkspaceBridge(payload: WorkspacePayload) {
@@ -246,6 +293,12 @@ export function createWorkspaceBridge(payload: WorkspacePayload) {
 
   return String.raw`const frenchWorkspaceTranslations = ${serializedFrenchTranslations};
 const liveWorkspace = ${serialized};
+// Signed-out visitors get the public V1.3 workspace with its illustrative content; signed-in users get live records.
+const liveMode = liveWorkspace.connected || Boolean(liveWorkspace.problem);
+// One language choice (the gxl-language cookie) is shared by the landing, login, admin and workspace pages.
+const sharedLanguage = document.cookie.match(/(?:^|; )gxl-language=(en|ar|tr|fr)(?:;|$)/);
+if (sharedLanguage) lang = sharedLanguage[1];
+selector.addEventListener('change', () => { document.cookie = 'gxl-language=' + selector.value + '; Path=/; Max-Age=31536000; SameSite=Lax'; });
 const liveEscape = value => String(value ?? '').replace(/[&<>"']/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]));
 const liveStatus = value => {
   const normalized = String(value || 'pending').replaceAll('_', ' ').replaceAll('-', ' ');
@@ -313,7 +366,7 @@ const liveStats = () => {
   ];
   return '<div class="grid stats">' + cards.map(item => '<div class="card stat"><div class="stat-label">' + item[0] + '</div><div class="tile-icon">' + icon(item[3]) + '</div><strong>' + item[1] + '</strong><p>' + item[2] + '</p></div>').join('') + '</div>';
 };
-const liveHeading = (label, title, description, action) => '<div class="heading"><div><div class="eyebrow">' + liveEscape(label) + '</div><h1>' + liveEscape(title) + '</h1><p>' + liveEscape(description) + '</p></div>' + (action || '') + '</div><div class="notice">' + icon('info') + '<span>' + (liveWorkspace.connected ? 'Records on this page are loaded from your authenticated Supabase workspace.' : 'Connect Supabase and sign in to load live workspace records.') + '</span></div>';
+const liveHeading = (label, title, description, action) => '<div class="heading"><div><div class="eyebrow">' + liveEscape(label) + '</div><h1>' + liveEscape(title) + '</h1><p>' + liveEscape(description) + '</p></div>' + (action || '') + '</div><div class="notice">' + icon('info') + '<span>' + (liveWorkspace.problem ? liveEscape(liveWorkspace.problem) : liveWorkspace.connected ? 'Records on this page are loaded from your authenticated Supabase workspace.' : 'Connect Supabase and sign in to load live workspace records.') + '</span></div>';
 const liveStageFlow = compact => {
   const names = ['Verify', 'Structure', 'Track', 'Coordinate'];
   const current = String(liveSelected?.current_stage || liveSelected?.stage || '').toLowerCase();
@@ -347,6 +400,7 @@ const liveTransactionRows = liveTransactions.map(item => {
 });
 const liveTransactionsView = () => liveHeading('Workspace / 02', 'Transactions', 'Live register of scoped coordination engagements.', btn('record', 'View selected record')) + card('Transaction register', 'layers', liveTable(['Reference / product', 'Buyer / supplier', 'Corridor', 'Current stage', 'Record'], liveTransactionRows, 'No transactions have been created yet.')) + (liveSelected ? section('Selected transaction') + liveTransactionCard() + liveStageFlow(true) : '');
 const liveRecordView = () => liveHeading('Transactions / ' + (liveSelected?.reference || 'Record'), 'Transaction record', 'One transaction with its current database-backed coordination details.', btn('transactions', 'All transactions')) + recordNav('record') + liveTransactionCard() + (liveSelected ? '<div class="grid two">' + card('Transaction overview', 'box', '<div class="card-body">' + data([['Reference', liveEscape(liveSelected.reference)], ['Product', liveEscape(liveTransactionTitle(liveSelected))], ['Buyer', liveEscape(liveParty(liveBuyer))], ['Supplier', liveEscape(liveParty(liveSupplier))], ['Origin / destination', liveEscape(liveSelected.corridor || [liveSelected.origin_country, liveSelected.destination_country].filter(Boolean).join(' → ') || 'Not recorded')], ['Current stage', liveEscape(liveStatus(liveSelected.current_stage || liveSelected.stage))]]) + '</div>') + liveRequirementCard() + '</div>' + section('Coordination record') + '<div class="stack">' + card('Milestones', 'flag', liveTable(['Milestone', 'Planned date', 'Status', 'Responsible party'], liveMilestones, 'No milestones recorded for this transaction.')) + card('Documents', 'file', liveTable(['Document', 'Status', 'Date recorded', 'Responsible party'], liveDocuments, 'No documents recorded for this transaction.')) + card('Issues & actions', 'alert', liveTable(['Issue', 'Responsible party', 'Next action', 'Follow-up date', 'Status'], liveIssues, 'No issues recorded for this transaction.')) + '</div>' : '');
+if (liveMode) {
 views.overview = () => liveHeading('Workspace / 01', 'Coordination overview', 'One transaction. A clear operational picture.', btn('record', 'View transaction record')) + liveStats() + liveTransactionCard() + section('Coordination stages', 'One transaction. Four connected stages.', link('flow', 'Explore workflow')) + liveStageFlow(true) + '<div class="grid split"><div class="stack">' + liveMilestoneCard() + liveRequirementCard() + '</div><div class="stack">' + liveDocumentCard() + liveIssueCard() + '</div></div>';
 views.transactions = liveTransactionsView;
 views.record = liveRecordView;
@@ -356,7 +410,13 @@ views.documents = () => liveHeading('Coordination / 02', 'Documents', 'Evidence 
 views.issues = () => liveHeading('Coordination / 03', 'Issues & actions', 'Documenting discrepancies and coordinating follow-up.', btn('record', 'Transaction record')) + recordNav('issues') + (liveSelected ? liveTransactionCard() : '') + card('Issue register', 'alert', liveTable(['Issue', 'Responsible party', 'Next action', 'Follow-up date', 'Status'], liveIssues, 'No issues recorded for this transaction.'));
 views.changes = () => liveHeading('Coordination / 03', 'When Something Changes', 'A structured way to manage changes, delays and other issues during a transaction.') + (liveIssues.length ? card('Current follow-up actions', 'alert', liveTable(['Issue', 'Responsible party', 'Next action', 'Follow-up date', 'Status'], liveIssues, 'No changes recorded.')) : '<div class="callout">There are no open issues in the selected transaction.</div>') + refChanges(false);
 views.providers = () => liveHeading('Workspace / 03', 'Provider network', 'Organizations and counterparties currently recorded in the workspace.') + card('Organization register', 'building', liveTable(['Organization', 'Type', 'Location', 'Evidence state', 'Details'], liveWorkspace.organizations.map(item => ['<strong>' + liveEscape(item.name) + '</strong>', liveEscape(item.phase1_type || item.organization_type || 'Other'), liveEscape(item.country || 'Not recorded'), st(liveEscape(liveStatus(item.phase1_status || 'under_review'))), '<a class="link" href="/admin/organizations" target="_top">Open organizations ' + icon('arrow') + '</a>']), 'No organizations are recorded yet.'));
-views.requests = () => liveHeading('Workspace / 04', 'Requests', 'Live enquiries and service requests received by the workspace.') + card('Request register', 'clipboard', liveTable(['Request', 'Type', 'Company / contact', 'Product', 'Status'], liveWorkspace.enquiries.map(item => ['<strong>' + liveEscape(item.id.slice(0, 8)) + '</strong><span class="small muted">' + liveDate(item.created_at) + '</span>', liveEscape(liveStatus(item.type)), liveEscape(item.company || item.name), liveEscape(item.product || 'Not specified'), st(liveEscape(liveStatus(item.status)))]), 'No requests have been received yet.'), '<a class="link" href="/admin/enquiries" target="_top">Manage enquiries ' + icon('arrow') + '</a>') + '<div class="callout">Requests shown here come from authenticated workspace enquiries.</div>';
+const liveRequestRegister = () => liveHeading('Workspace / 04', 'Requests', 'Live enquiries and service requests received by the workspace.') + card('Request register', 'clipboard', liveTable(['Request', 'Type', 'Company / contact', 'Product', 'Status'], liveWorkspace.enquiries.map(item => ['<strong>' + liveEscape(item.id.slice(0, 8)) + '</strong><span class="small muted">' + liveDate(item.created_at) + '</span>', liveEscape(liveStatus(item.type)), liveEscape(item.company || item.name), liveEscape(item.product || 'Not specified'), st(liveEscape(liveStatus(item.status)))]), 'No requests have been received yet.'), '<a class="link" href="/admin/enquiries" target="_top">Manage enquiries ' + icon('arrow') + '</a>') + '<div class="callout">Requests shown here come from authenticated workspace enquiries.</div>';
+const liveFeeCopy = () => '<div class="ref-note fee-copy">' + ['Every engagement is scoped before work begins. Our fees reflect the requirements, complexity and coordination involved, not simply the value of the goods being traded.', 'We use fixed fees for defined assessments and provider requests, and project-based fees for transaction execution coordination. Ongoing support can be arranged through defined coordination retainers.', 'Any external costs, including inspections, laboratory testing, travel and other third-party services, are identified separately and agreed with you in advance.'].map(text => '<p>' + L(text) + '</p>').join('') + '</div>';
+const liveServiceScope = () => section('Service scope') + '<div class="grid two">' + serviceFields.map(([title, rows]) => card(title, 'clipboard', '<div class="card-body"><dl class="service-details">' + rows.map(([label, text]) => '<div><dt>' + label + '</dt><dd>' + text + '</dd></div>').join('') + '</dl></div>')).join('') + '</div>';
+views.requests = () => liveRequestRegister() + liveServiceScope() + section('How Our Fees Work') + refFees() + liveFeeCopy();
+// The corridors page is static; swap its prototype heading (and "illustrative" notice) for the live one.
+const prototypeCorridors = views.corridors;
+views.corridors = () => prototypeCorridors().replace(head('Reference / Guidance', 'Trade corridors & sectors', 'Current commercial focus and future expansion'), liveHeading('Reference / Guidance', 'Trade corridors & sectors', 'Current commercial focus and future expansion'));
 views.reports = () => liveHeading('Reference / Reporting', 'Coordination summary', 'A live summary derived from workspace records.') + liveStats() + '<div class="grid two">' + card('Milestone status distribution', 'chart', '<div class="card-body bars">' + ['Complete', 'In Progress', 'Pending', 'Scheduled', 'Outstanding'].map(name => {
   const count = liveWorkspace.milestones.filter(item => liveStatus(item.phase1_status || item.status) === name).length;
   const width = liveWorkspace.milestones.length ? count / liveWorkspace.milestones.length * 100 : 0;
@@ -369,9 +429,16 @@ views.reports = () => liveHeading('Reference / Reporting', 'Coordination summary
 views.help = () => liveHeading('Reference / Guidance', 'Help & scope', 'How to use this workspace and interpret the records displayed.') + '<div class="grid two">' + card('Workspace guidance', 'help', '<div class="help"><details open><summary>Are transaction records live?</summary><p>Yes. Transaction, milestone, document, issue, organization and enquiry records on the operational pages are read from your authenticated Supabase workspace.</p></details><details><summary>What does a status mean?</summary><p>Each status reflects the current recorded state of an individual item, not a universal provider certification.</p></details><details><summary>Where can I update records?</summary><p>Use the linked administration pages to manage transactions, organizations, enquiries and requirements.</p></details></div>') + card('Service boundaries', 'shield', '<div class="card-body"><p class="muted">Evidence and guidance content describes the coordination scope. It does not imply independent certification, guaranteed availability or commercial terms.</p><a class="link" href="/admin" target="_top">Open operations administration ' + icon('arrow') + '</a></div>') + '</div>';
 views.evidence = () => {
   const evidenceLink = '<div class="callout">Evidence records for a selected transaction can be managed in the authenticated administration pages.</div><a class="link" href="/admin/evidence" target="_top">Open evidence records ' + icon('arrow') + '</a>';
-  return liveHeading('Reference / Evidence', 'What We Check and How We Check It', 'A layered, evidence-based approach to understand providers, products and transaction readiness.') + refChecks() + evidenceLink;
+  return liveHeading('Reference / Evidence', 'What We Check and How We Check It', 'A layered, evidence-based approach to understand providers, products and transaction readiness.') + refChecks() + '<div class="ref-note"><strong>' + L('Evidence legend') + '</strong><p>' + L('Provider statement ≠ direct check ≠ specialist finding. No blanket certification.') + '</p></div>' + evidenceLink;
 };
-views.fees = () => liveHeading('Reference / Fees', 'How Our Fees Work', 'Every engagement is scoped before work begins.') + refFees();
+views.fees = () => liveHeading('Reference / Fees', 'How Our Fees Work', 'Every engagement is scoped before work begins.') + refFees() + liveFeeCopy();
+}
+translations['Setup required'] = ['يلزم الإعداد', 'Kurulum gerekli'];
+translations['The database schema is out of date. Run every migration in supabase/migrations, then reload.'] = ['مخطط قاعدة البيانات غير محدّث. شغّل جميع الترحيلات في supabase/migrations ثم أعد التحميل.', 'Veritabanı şeması güncel değil. supabase/migrations içindeki tüm geçişleri çalıştırın ve sayfayı yenileyin.'];
+translations['Workspace records could not be loaded. Try again shortly.'] = ['تعذر تحميل سجلات مساحة العمل. حاول مرة أخرى بعد قليل.', 'Çalışma alanı kayıtları yüklenemedi. Kısa süre sonra yeniden deneyin.'];
+translations['Sign in'] = ['تسجيل الدخول', 'Giriş yap'];
+translations['Sign out'] = ['تسجيل الخروج', 'Oturumu kapat'];
+translations['Administration'] = ['الإدارة', 'Yönetim'];
 translations['Live · Supabase'] = ['مباشر · Supabase', 'Canlı · Supabase'];
 translations['Supabase connected'] = ['Supabase متصل', 'Supabase bağlandı'];
 translations['Supabase not connected'] = ['Supabase غير متصل', 'Supabase bağlı değil'];
@@ -380,12 +447,13 @@ translations['Waiting for Supabase'] = ['بانتظار Supabase', 'Supabase bek
 translations['Live workspace'] = ['مساحة العمل المباشرة', 'Canlı çalışma alanı'];
 translations['Workspace'] = ['مساحة العمل', 'Çalışma alanı'];
 translations['Authenticated · Supabase'] = ['مصادق عليه · Supabase', 'Kimliği doğrulanmış · Supabase'];
-translations['Configure Supabase to load live records · V1.2'] = ['قم بإعداد Supabase لتحميل السجلات المباشرة · V1.2', 'Canlı kayıtlar için Supabase yapılandırın · V1.2'];
+translations['Configure Supabase to load live records · V1.3'] = ['قم بإعداد Supabase لتحميل السجلات المباشرة · V1.3', 'Canlı kayıtlar için Supabase yapılandırın · V1.3'];
 const renderWorkspace = render;
 render = function() {
   renderWorkspace();
+  if (liveMode) {
   const badge = document.querySelector('.demo-tag');
-  if (badge) badge.textContent = liveWorkspace.connected ? 'Supabase connected' : 'Supabase not connected';
+  if (badge) badge.textContent = liveWorkspace.problem ? 'Setup required' : liveWorkspace.connected ? 'Supabase connected' : 'Supabase not connected';
   [
     ['a[href="#transactions"] .num', liveTransactions.length],
     ['a[href="#issues"] .num', liveWorkspace.issues.filter(item => !['resolved', 'closed'].includes(String(item.status).toLowerCase())).length]
@@ -405,7 +473,8 @@ render = function() {
   const footer = main.querySelector('.footer');
   if (footer) {
     footer.firstElementChild.textContent = '© GlobxLink · Coordination workspace';
-    footer.lastElementChild.textContent = liveWorkspace.connected ? 'Live Supabase records · V1.2' : 'Configure Supabase to load live records · V1.2';
+    footer.lastElementChild.textContent = liveWorkspace.connected ? 'Live Supabase records · V1.3' : 'Configure Supabase to load live records · V1.3';
+  }
   }
   if (!selector.querySelector('option[value="fr"]')) {
     const frenchOption = document.createElement('option');
@@ -416,5 +485,26 @@ render = function() {
   }
   selector.value = lang;
   translatePage();
-};`;
+  const actions = document.querySelector('.top-actions');
+  if (actions && !actions.querySelector('.session')) {
+    const session = document.createElement('form');
+    session.className = 'session';
+    session.method = 'post';
+    session.action = '/logout';
+    session.target = '_top';
+    const who = liveWorkspace.account ? (liveWorkspace.account.name || liveWorkspace.account.email || '') : '';
+    session.innerHTML = (who ? '<span class="session-user" title="' + liveEscape(who) + '">' + liveEscape(who) + '</span>' : '')
+      + (liveWorkspace.account && liveWorkspace.account.role === 'admin' ? '<a class="session-link" href="/admin" target="_top">' + liveEscape(t('Administration')) + '</a>' : '')
+      + (liveWorkspace.account ? '<button type="submit" class="session-button">' + liveEscape(t('Sign out')) + '</button>' : '<a class="session-button session-signin" href="/login?next=%2Fworkspace" target="_top">' + liveEscape(t('Sign in')) + '</a>');
+    actions.append(session);
+  } else if (actions) {
+    const link = actions.querySelector('.session-link');
+    if (link) link.textContent = t('Administration');
+    const button = actions.querySelector('.session-button');
+    if (button) button.textContent = t(liveWorkspace.account ? 'Sign out' : 'Sign in');
+  }
+};
+const sessionStyle = document.createElement('style');
+sessionStyle.textContent = '.session{display:flex;align-items:center;gap:8px;margin:0;min-width:0}.session-user{font-size:12px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85}.session-link,.session-button{font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line,#dbe7f2);background:#fff;color:var(--navy,#0b296c);border-radius:8px;padding:7px 10px;cursor:pointer;text-decoration:none;white-space:nowrap}.session-button:hover,.session-link:hover{background:#eef7ff}@media(max-width:760px){.session-user,.session-link{display:none}}';
+document.head.append(sessionStyle);`;
 }
