@@ -269,6 +269,23 @@ const patchSchemas = {
     limitations: z.string().trim().max(5000).nullable().optional(),
     scheduled_date: z.iso.date().nullable().optional(),
   }).refine((value) => Object.keys(value).length > 0),
+  // Document files are immutable; only the review state and access flag change.
+  documents: z.object({
+    review_status: z.enum(["not_reviewed", "under_review", "accepted_for_record", "rejected"]).optional(),
+    is_restricted: z.boolean().optional(),
+    expiry_date: z.iso.date().nullable().optional(),
+  }).refine((value) => Object.keys(value).length > 0),
+};
+
+const patchTables: Record<keyof typeof patchSchemas, string> = {
+  parties: "transaction_parties",
+  checklist: "transaction_checklist_items",
+  requirements: "requirements",
+  milestones: "milestones",
+  tasks: "tasks",
+  issues: "issues",
+  inspections: "inspections",
+  documents: "documents",
 };
 
 type Resource = keyof typeof resourceConfig;
@@ -598,9 +615,18 @@ export async function PATCH(
       update.resolved_at = null;
     }
     if ("resolution_notes" in issueInput) update.resolution = issueInput.resolution_notes;
+  } else if (resource === "documents") {
+    const documentInput = input as z.infer<typeof patchSchemas.documents>;
+    if (documentInput.is_restricted !== undefined) update.restricted = documentInput.is_restricted;
+    const { data: current, error: currentError } = await admin.from("documents")
+      .select("review_status").eq("id", recordId).eq("transaction_id", id).maybeSingle();
+    if (currentError) return json(request, { error: "Could not validate document update" }, { status: 500 });
+    if (current?.review_status === "superseded") {
+      return json(request, { error: "A superseded document version cannot be changed; update the latest version." }, { status: 400 });
+    }
   }
 
-  const result = await admin.from(resourceConfig[resource].table)
+  const result = await admin.from(patchTables[resource])
     .update(update).eq("id", recordId).eq("transaction_id", id).select("*").maybeSingle();
   if (result.error) {
     if (result.error.code === "P0001") {

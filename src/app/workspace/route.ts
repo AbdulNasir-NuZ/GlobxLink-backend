@@ -48,6 +48,8 @@ function summarizeRequirements(rows: RequirementRow[]): Array<Record<string, str
   return [summary];
 }
 
+const transactionColumns = "id,reference,title,product,product_name,corridor,sector,buyer_id,supplier_id,origin_country,destination_country,current_stage,stage,status,start_date,target_completion_date,updated_at,created_at";
+
 async function getWorkspacePayload(selectedId: string | null): Promise<WorkspacePayload> {
   if (!hasSupabasePublicConfig()) return emptyWorkspacePayload();
 
@@ -65,15 +67,15 @@ async function getWorkspacePayload(selectedId: string | null): Promise<Workspace
 
   const [transactionsResult, organizationsResult, enquiriesResult] = await Promise.all([
     supabase.from("transactions")
-      .select("id,reference,title,product,product_name,corridor,sector,buyer_id,supplier_id,origin_country,destination_country,current_stage,stage,status,start_date,target_completion_date,updated_at,created_at")
+      .select(transactionColumns)
       .is("archived_at", null)
       .order("updated_at", { ascending: false })
-      .limit(100),
+      .limit(200),
     supabase.from("organizations")
       .select("id,name,organization_type,phase1_type,phase1_status,country,sector")
       .is("archived_at", null)
       .order("name")
-      .limit(100),
+      .limit(300),
     supabase.from("public_enquiries")
       .select("id,type,name,company,product,quantity,corridor,status,created_at")
       .order("created_at", { ascending: false })
@@ -83,10 +85,23 @@ async function getWorkspacePayload(selectedId: string | null): Promise<Workspace
   if (organizationsResult.error) throw new Error(`Could not load workspace organizations: ${organizationsResult.error.message}`);
   if (enquiriesResult.error) throw new Error(`Could not load workspace requests: ${enquiriesResult.error.message}`);
 
-  // The page renders the first transaction as the selected record.
+  // The page renders the first transaction as the selected record. A record outside the
+  // loaded page (older than the newest 200) is fetched on its own rather than silently swapped.
   const loaded = transactionsResult.data ?? [];
-  const requested = selectedId ? loaded.find((item) => item.id === selectedId) : undefined;
-  const transactions = requested ? [requested, ...loaded.filter((item) => item !== requested)] : loaded;
+  let requested = selectedId ? loaded.find((item) => item.id === selectedId) : undefined;
+  if (selectedId && !requested) {
+    const { data: single } = await supabase.from("transactions").select(transactionColumns).eq("id", selectedId).maybeSingle();
+    if (single) requested = single as unknown as (typeof loaded)[number];
+  }
+  const transactions = requested ? [requested, ...loaded.filter((item) => item.id !== requested.id)] : loaded;
+
+  // Buyers and suppliers of the listed transactions are needed even when they fall outside the first page of organisations.
+  const knownOrganizations = new Set((organizationsResult.data ?? []).map((item) => item.id));
+  const missingOrganizations = [...new Set(transactions.flatMap((item) => [item.buyer_id, item.supplier_id]).filter((value): value is string => Boolean(value) && !knownOrganizations.has(value)))];
+  if (missingOrganizations.length) {
+    const { data: extra } = await supabase.from("organizations").select("id,name,organization_type,phase1_type,phase1_status,country,sector").in("id", missingOrganizations);
+    organizationsResult.data?.push(...(extra ?? []));
+  }
   const selectedTransaction = transactions[0];
   const [milestonesResult, documentsResult, issuesResult, requirementsResult] = selectedTransaction
     ? await Promise.all([

@@ -339,7 +339,9 @@ const liveIssues = liveWorkspace.issues.map(item => {
   ];
 });
 const liveTable = (headers, rows, emptyMessage) => table(headers, rows.length ? rows : [liveEmptyRow(emptyMessage, headers.length)]);
-const liveAdminTransaction = item => '<a class="link" href="/admin/transactions/' + encodeURIComponent(item.id) + '" target="_top">Open record ' + icon('arrow') + '</a>';
+// Only Admin and Operations can open the administration pages; viewers stay in the workspace.
+const liveCanManage = Boolean(liveWorkspace.account && ['admin', 'operations'].includes(liveWorkspace.account.role));
+const liveAdminTransaction = item => liveCanManage ? '<a class="link" href="/admin/transactions/' + encodeURIComponent(item.id) + '" target="_top">Open record ' + icon('arrow') + '</a>' : '';
 const liveSelectTransaction = item => liveSelected && item.id === liveSelected.id
   ? '<span class="small muted">Selected</span>'
   : '<a class="link" href="/workspace?transaction=' + encodeURIComponent(item.id) + '#record" target="_top">View here</a>';
@@ -396,7 +398,7 @@ const liveTransactionRows = liveTransactions.map(item => {
   const buyer = liveOrganizations.get(item.buyer_id);
   const supplier = liveOrganizations.get(item.supplier_id);
   const stage = liveEscape(liveStatus(item.current_stage || item.stage));
-  return ['<strong>' + liveEscape(item.reference) + '</strong><span class="small muted">' + liveEscape(liveTransactionTitle(item)) + '</span>', liveEscape(liveParty(buyer)) + ' / ' + liveEscape(liveParty(supplier)), liveEscape(item.corridor || 'Not recorded'), st(stage), liveSelectTransaction(item) + ' · ' + liveAdminTransaction(item)];
+  return ['<strong>' + liveEscape(item.reference) + '</strong><span class="small muted">' + liveEscape(liveTransactionTitle(item)) + '</span>', liveEscape(liveParty(buyer)) + ' / ' + liveEscape(liveParty(supplier)), liveEscape(item.corridor || 'Not recorded'), st(stage), [liveSelectTransaction(item), liveAdminTransaction(item)].filter(Boolean).join(' · ')];
 });
 const liveTransactionsView = () => liveHeading('Workspace / 02', 'Transactions', 'Live register of scoped coordination engagements.', btn('record', 'View selected record')) + card('Transaction register', 'layers', liveTable(['Reference / product', 'Buyer / supplier', 'Corridor', 'Current stage', 'Record'], liveTransactionRows, 'No transactions have been created yet.')) + (liveSelected ? section('Selected transaction') + liveTransactionCard() + liveStageFlow(true) : '');
 const liveRecordView = () => liveHeading('Transactions / ' + (liveSelected?.reference || 'Record'), 'Transaction record', 'One transaction with its current database-backed coordination details.', btn('transactions', 'All transactions')) + recordNav('record') + liveTransactionCard() + (liveSelected ? '<div class="grid two">' + card('Transaction overview', 'box', '<div class="card-body">' + data([['Reference', liveEscape(liveSelected.reference)], ['Product', liveEscape(liveTransactionTitle(liveSelected))], ['Buyer', liveEscape(liveParty(liveBuyer))], ['Supplier', liveEscape(liveParty(liveSupplier))], ['Origin / destination', liveEscape(liveSelected.corridor || [liveSelected.origin_country, liveSelected.destination_country].filter(Boolean).join(' → ') || 'Not recorded')], ['Current stage', liveEscape(liveStatus(liveSelected.current_stage || liveSelected.stage))]]) + '</div>') + liveRequirementCard() + '</div>' + section('Coordination record') + '<div class="stack">' + card('Milestones', 'flag', liveTable(['Milestone', 'Planned date', 'Status', 'Responsible party'], liveMilestones, 'No milestones recorded for this transaction.')) + card('Documents', 'file', liveTable(['Document', 'Status', 'Date recorded', 'Responsible party'], liveDocuments, 'No documents recorded for this transaction.')) + card('Issues & actions', 'alert', liveTable(['Issue', 'Responsible party', 'Next action', 'Follow-up date', 'Status'], liveIssues, 'No issues recorded for this transaction.')) + '</div>' : '');
@@ -494,7 +496,7 @@ render = function() {
     session.target = '_top';
     const who = liveWorkspace.account ? (liveWorkspace.account.name || liveWorkspace.account.email || '') : '';
     session.innerHTML = (who ? '<span class="session-user" title="' + liveEscape(who) + '">' + liveEscape(who) + '</span>' : '')
-      + (liveWorkspace.account && liveWorkspace.account.role === 'admin' ? '<a class="session-link" href="/admin" target="_top">' + liveEscape(t('Administration')) + '</a>' : '')
+      + (liveCanManage ? '<a class="session-link" href="/admin" target="_top">' + liveEscape(t('Administration')) + '</a>' : '')
       + (liveWorkspace.account ? '<button type="submit" class="session-button">' + liveEscape(t('Sign out')) + '</button>' : '<a class="session-button session-signin" href="/login?next=%2Fworkspace" target="_top">' + liveEscape(t('Sign in')) + '</a>');
     actions.append(session);
   } else if (actions) {

@@ -45,18 +45,19 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     .eq("id", auth.user.id)
     .maybeSingle();
   if (!profile?.active) redirect("/login");
-  if (profile.role !== "admin") redirect(profile.role === "user" ? "/dashboard" : "/workspace");
+  // Admin and Operations manage records here; Viewers read the workspace.
+  if (profile.role !== "admin" && profile.role !== "operations") redirect(profile.role === "user" ? "/dashboard" : "/workspace");
 
   const [language, db, cookieStore] = await Promise.all([getAdminLanguage(), getDbStatus(), cookies()]);
   const theme = cookieStore.get("gxl-theme")?.value === "dark" ? "dark" : "light";
   const t = (text: string) => translate(language, text);
   const navigation = [
-    { href: "/admin", label: t("Dashboard") },
+    { href: "/admin", label: t("Operations home") },
     { href: "/admin/enquiries", label: t("Enquiries") },
     { href: "/admin/transactions", label: t("Transactions") },
+    { href: "/admin/organizations", label: t("Organisations") },
     { href: "/admin/requirements", label: t("Requirements") },
     { href: "/admin/evidence", label: t("Evidence") },
-    { href: "/admin/organizations", label: t("Organisations") },
     { href: "/admin/documents", label: t("Documents") },
     { href: "/admin/checklists", label: t("Checklists") },
     { href: "/admin/milestones", label: t("Milestones") },
@@ -65,7 +66,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin/inspections", label: t("Inspections") },
     { href: "/admin/issues", label: t("Issues") },
     { href: "/admin/decisions", label: t("Decisions") },
-    { href: "/admin/audit", label: t("Audit") },
+    ...(profile.role === "admin" ? [{ href: "/admin/audit", label: t("Audit") }] : []),
   ];
   const management = [
     ...guides.map((guide) => ({ href: `/admin/guides/${guide}`, label: t(guideTitles[guide]) })),
