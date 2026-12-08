@@ -1,8 +1,8 @@
-import Image from "next/image";
 import Link from "next/link";
 import { getAdminLanguage, translate } from "@/lib/admin-i18n";
 import { getDbStatus } from "@/lib/db-status";
 import AdminLanguagePicker from "./admin/AdminLanguagePicker";
+import BrandLogo from "./BrandLogo";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +17,7 @@ export default async function Home() {
         <AdminLanguagePicker currentLanguage={language} label={t("Language")} />
       </div>
       <section className={styles.hero}>
-        <Image alt="GlobxLink" className={styles.logo} height={72} priority src="/globxlink-logo.png" width={145} />
+        <BrandLogo className={styles.logo} height={360} priority width={684} />
         <div className={`${styles.status} ${styles[db.state]}`} role="status" title={db.detail}>
           <span className={styles.dot} aria-hidden="true" />
           {t(db.label)}

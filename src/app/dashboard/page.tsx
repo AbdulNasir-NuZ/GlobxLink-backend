@@ -1,7 +1,7 @@
-import Image from "next/image";
 import { redirect } from "next/navigation";
 import { signOut } from "@/app/auth-actions";
 import { createServerSupabase } from "@/lib/supabase-server";
+import BrandLogo from "../BrandLogo";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +22,7 @@ export default async function UserDashboard() {
   return (
     <main className="setup-page">
       <section className="setup-card">
-        <Image alt="GlobxLink" className="setup-logo" height={85} priority src="/globxlink-logo.png" width={170} />
+        <BrandLogo className="setup-logo" height={360} priority width={684} />
         <span className="eyebrow">GlobxLink account</span>
         <h1>Your dashboard</h1>
         <p>You are signed in as {auth.user.email}. Your account has standard user access.</p>

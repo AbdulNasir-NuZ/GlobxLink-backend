@@ -43,6 +43,7 @@ The architecture is intended to support additional integrations, improved data m
    - `supabase/migrations/202611290001_initial_backend.sql`
    - `supabase/migrations/202611300001_phase1_backend.sql`
    - `supabase/migrations/202612010001_review_fixes.sql`
+   - `supabase/migrations/202612040001_auth_security.sql`
 4. In Supabase **Authentication → Sign In / Providers**, turn off **Allow new users to sign up**. New accounts start as inactive viewers either way; an administrator activates them.
 5. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (and optionally `USER_EMAIL` and `USER_PASSWORD` for a read-only viewer) in `.env.local` and in Vercel. These are the only logins `/login` accepts: the email and password are checked against these values, not against the database. On a successful login the server creates or updates the matching Supabase account itself (same password, admin or viewer role, active), because the database rules and audit log identify people by that account. Changing a password in the env takes effect at the next login. `npm run setup:users` does the same sync ahead of time and is optional.
 6. Restart the Next.js server after changing `.env.local`; run `npm install` and `npm run dev`.

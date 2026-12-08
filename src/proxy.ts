@@ -4,10 +4,9 @@ import { getSupabasePublicConfig } from "@/lib/supabase-config";
 
 /**
  * Pages that need a signed-in user; anyone else is sent to /login and brought back afterwards.
- * /workspace is public (signed-out visitors see illustrative content) but still matched below so
- * signed-in users get their session refreshed there.
+ * Workspace pages require an active, authenticated account.
  */
-const protectedPaths = ["/admin", "/dashboard"];
+const protectedPaths = ["/admin", "/dashboard", "/workspace"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AdminLanguagePicker from "../admin/AdminLanguagePicker";
+import BrandLogo from "../BrandLogo";
 import type { AdminLanguage } from "@/lib/admin-languages";
 
 export type LoginText = Record<
@@ -66,7 +66,7 @@ export default function LoginForm({
         <AdminLanguagePicker currentLanguage={language} label={text.language} />
       </div>
       <form className="login-card" onSubmit={signIn}>
-        <Image alt="GlobxLink" className="login-brand-logo" height={85} priority src="/globxlink-logo.png" width={170} />
+        <BrandLogo className="login-brand-logo" height={360} priority width={684} />
         <span className="eyebrow">{text.eyebrow}</span>
         <h1>{text.title}</h1>
         {!supabaseConfigured && <p className="setup-warning" role="status">{text.notConfigured}</p>}
