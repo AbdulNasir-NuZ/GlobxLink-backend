@@ -2,11 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { getSupabasePublicConfig } from "@/lib/supabase-config";
 
-/**
- * Pages that need a signed-in user; anyone else is sent to /login and brought back afterwards.
- * Workspace pages require an active, authenticated account.
- */
-const protectedPaths = ["/admin", "/dashboard", "/workspace"];
+/** Protected pages that require a signed-in user; unauthenticated requests are sent to /login. */
+const protectedPaths = ["/admin", "/dashboard"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

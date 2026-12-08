@@ -190,6 +190,7 @@ export default function WorkspaceApp({
   language,
   initialTheme,
   problem,
+  publicView,
   signOutAction,
 }: {
   payload: WorkspacePayload;
@@ -197,7 +198,8 @@ export default function WorkspaceApp({
   language: AdminLanguage;
   initialTheme: AdminTheme;
   problem?: string;
-  signOutAction: () => Promise<void>;
+  publicView: boolean;
+  signOutAction?: () => Promise<void>;
 }) {
   const t = (text: string) => translateWorkspace(language, text);
   const [view, setView] = useState<WorkspaceView>("overview");
@@ -243,6 +245,8 @@ export default function WorkspaceApp({
   const receivedDocuments = payload.documents.filter((item) => ["received", "accepted_for_record", "accepted for record"].includes(String(item.review_status).toLowerCase()));
   const openIssues = payload.issues.filter((item) => !["resolved", "closed"].includes(String(item.status).toLowerCase()));
   const isAdmin = payload.account.role === "admin";
+  const publicSummary = payload.publicSummary ?? { transactions: payload.transactions.length, organizations: payload.organizations.length };
+  const emptyRecordMessage = (otherwise: string) => t(publicView ? "Detailed records are hidden in the public view." : otherwise);
 
   const changeLink = (href: string, label: string, icon = "arrow") => (
     <Link className="workspace-link" href={href}>{label}<Icon name={icon} /></Link>
@@ -266,8 +270,8 @@ export default function WorkspaceApp({
       return (
         <section className="workspace-card workspace-transaction-card">
           <div className="workspace-card-body">
-            <h2>{t("No transactions yet.")}</h2>
-            <p>{t("No transaction is selected.")}</p>
+            <h2>{t(publicView ? "Public workspace summary" : "No transactions yet.")}</h2>
+            <p>{t(publicView ? "Transaction-level information is hidden in the public view." : "No transaction is selected.")}</p>
             {isAdmin && changeLink("/admin/transactions", t("Open administration"))}
           </div>
         </section>
@@ -390,7 +394,7 @@ export default function WorkspaceApp({
     : [];
   const requirementContent = requirementValues.length
     ? <dl className="workspace-requirements">{requirementValues.map(([label, value]) => <div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>)}</dl>
-    : <EmptyState>{t("No requirements recorded for this transaction.")}</EmptyState>;
+    : <EmptyState>{emptyRecordMessage("No requirements recorded for this transaction.")}</EmptyState>;
   const selectedTransactionCard = selected ? transactionCard(selected) : transactionCard();
 
   const viewHeadings: Record<WorkspaceView, { label: string; title: string; description: string }> = {
@@ -417,12 +421,21 @@ export default function WorkspaceApp({
     case "overview":
       content = (
         <>
-          <div className="workspace-stats">
-            <article><span>{t("Transactions")}</span><strong>{payload.transactions.length}</strong><small>{t("Total records")}</small></article>
-            <article><span>{t("Milestones complete")}</span><strong>{completeMilestones} / {payload.milestones.length}</strong><small>{t("Recorded for selected transaction")}</small></article>
-            <article><span>{t("Documents received")}</span><strong>{receivedDocuments.length} / {payload.documents.length}</strong><small>{t("Recorded for selected transaction")}</small></article>
-            <article><span>{t("Open issues")}</span><strong>{openIssues.length}</strong><small>{t("Require follow-up")}</small></article>
-          </div>
+          {publicView ? (
+            <div className="workspace-stats">
+              <article><span>{t("Transactions")}</span><strong>{publicSummary.transactions}</strong><small>{t("Aggregate total")}</small></article>
+              <article><span>{t("Organizations")}</span><strong>{publicSummary.organizations}</strong><small>{t("Aggregate total")}</small></article>
+              <article><span>{t("Requests")}</span><strong>{t("Private")}</strong><small>{t("Details are not public")}</small></article>
+              <article><span>{t("Operational records")}</span><strong>{t("Private")}</strong><small>{t("Details are not public")}</small></article>
+            </div>
+          ) : (
+            <div className="workspace-stats">
+              <article><span>{t("Transactions")}</span><strong>{payload.transactions.length}</strong><small>{t("Total records")}</small></article>
+              <article><span>{t("Milestones complete")}</span><strong>{completeMilestones} / {payload.milestones.length}</strong><small>{t("Recorded for selected transaction")}</small></article>
+              <article><span>{t("Documents received")}</span><strong>{receivedDocuments.length} / {payload.documents.length}</strong><small>{t("Recorded for selected transaction")}</small></article>
+              <article><span>{t("Open issues")}</span><strong>{openIssues.length}</strong><small>{t("Require follow-up")}</small></article>
+            </div>
+          )}
           {selectedTransactionCard}
           <div className="workspace-section-heading">
             <div><h2>{t("Coordination stages")}</h2><p>{t("One transaction. Four connected stages.")}</p></div>
@@ -432,7 +445,7 @@ export default function WorkspaceApp({
           <div className="workspace-content-grid">
             <div className="workspace-stack">
               <Card title={t("Milestone progress")} icon="flag" action={sectionLink("milestones", t("View all"))}>
-                <DataTable headers={[t("Milestone"), t("Planned date"), t("Status"), t("Responsible party")]} rows={milestoneRows(payload.milestones.slice(0, 5))} empty={t("No milestones recorded for this transaction.")} />
+                <DataTable headers={[t("Milestone"), t("Planned date"), t("Status"), t("Responsible party")]} rows={milestoneRows(payload.milestones.slice(0, 5))} empty={emptyRecordMessage("No milestones recorded for this transaction.")} />
               </Card>
               <Card title={t("Agreed requirements")} icon="clipboard" action={isAdmin ? changeLink("/admin/requirements", t("Open administration")) : undefined}>
                 {requirementContent}
@@ -440,10 +453,10 @@ export default function WorkspaceApp({
             </div>
             <div className="workspace-stack">
               <Card title={t("Document register")} icon="file" action={sectionLink("documents", t("View all"))}>
-                <DataTable headers={[t("Document"), t("Status"), t("Date recorded"), t("Responsible party")]} rows={documentRows(payload.documents.slice(0, 5))} empty={t("No documents recorded for this transaction.")} />
+                <DataTable headers={[t("Document"), t("Status"), t("Date recorded"), t("Responsible party")]} rows={documentRows(payload.documents.slice(0, 5))} empty={emptyRecordMessage("No documents recorded for this transaction.")} />
               </Card>
               <Card title={t("Issues & actions")} icon="alert" action={sectionLink("issues", t("View issues"))}>
-                <DataTable headers={[t("Issue"), t("Responsible party"), t("Next action"), t("Follow-up date"), t("Status")]} rows={issueRows(openIssues.slice(0, 3))} empty={t("No issues recorded for this transaction.")} />
+                <DataTable headers={[t("Issue"), t("Responsible party"), t("Next action"), t("Follow-up date"), t("Status")]} rows={issueRows(openIssues.slice(0, 3))} empty={emptyRecordMessage("No issues recorded for this transaction.")} />
               </Card>
             </div>
           </div>
@@ -454,7 +467,7 @@ export default function WorkspaceApp({
       content = (
         <>
           <Card title={t("Transaction register")} icon="layers">
-            <DataTable headers={[t("Reference / product"), t("Buyer / supplier"), t("Trade corridor"), t("Current stage"), t("Record")]} rows={transactionRows} empty={t("No transactions yet.")} />
+            <DataTable headers={[t("Reference / product"), t("Buyer / supplier"), t("Trade corridor"), t("Current stage"), t("Record")]} rows={transactionRows} empty={emptyRecordMessage("No transactions yet.")} />
           </Card>
           {selected && <><div className="workspace-section-heading"><h2>{t("Selected transaction")}</h2></div>{selectedTransactionCard}{stageCards(true)}</>}
         </>
@@ -468,6 +481,7 @@ export default function WorkspaceApp({
               <a href={`#${target}`} key={target}>{t(target === "overview" ? "Overview" : target === "flow" ? "Coordination flow" : viewHeadings[target].title)}</a>
             ))}
           </nav>
+          {!selected && <p className="workspace-callout">{emptyRecordMessage("No transaction is selected.")}</p>}
           {selectedTransactionCard}
           {selected && (
             <>
@@ -488,9 +502,9 @@ export default function WorkspaceApp({
               </div>
               <div className="workspace-section-heading"><h2>{t("Coordination record")}</h2></div>
               <div className="workspace-stack">
-                <Card title={t("Milestones")} icon="flag"><DataTable headers={[t("Milestone"), t("Planned date"), t("Status"), t("Responsible party")]} rows={milestoneRows(payload.milestones)} empty={t("No milestones recorded for this transaction.")} /></Card>
-                <Card title={t("Documents")} icon="file"><DataTable headers={[t("Document"), t("Status"), t("Date recorded"), t("Responsible party")]} rows={documentRows(payload.documents)} empty={t("No documents recorded for this transaction.")} /></Card>
-                <Card title={t("Issues & actions")} icon="alert"><DataTable headers={[t("Issue"), t("Responsible party"), t("Next action"), t("Follow-up date"), t("Status")]} rows={issueRows(payload.issues)} empty={t("No issues recorded for this transaction.")} /></Card>
+                <Card title={t("Milestones")} icon="flag"><DataTable headers={[t("Milestone"), t("Planned date"), t("Status"), t("Responsible party")]} rows={milestoneRows(payload.milestones)} empty={emptyRecordMessage("No milestones recorded for this transaction.")} /></Card>
+                <Card title={t("Documents")} icon="file"><DataTable headers={[t("Document"), t("Status"), t("Date recorded"), t("Responsible party")]} rows={documentRows(payload.documents)} empty={emptyRecordMessage("No documents recorded for this transaction.")} /></Card>
+                <Card title={t("Issues & actions")} icon="alert"><DataTable headers={[t("Issue"), t("Responsible party"), t("Next action"), t("Follow-up date"), t("Status")]} rows={issueRows(payload.issues)} empty={emptyRecordMessage("No issues recorded for this transaction.")} /></Card>
               </div>
             </>
           )}
@@ -503,16 +517,18 @@ export default function WorkspaceApp({
           <DataTable headers={[t("Organization"), t("Type"), t("Location"), t("Sector"), t("Evidence state"), ...(isAdmin ? [t("Details")] : [])]} rows={payload.organizations.map((item) => ({
             key: item.id,
             cells: [<strong key={`${item.id}-name`}>{item.name}</strong>, t(item.phase1_type || item.organization_type || "Other"), item.country || t("Not recorded"), item.sector || t("Not recorded"), <StatusPill key={`${item.id}-status`} value={item.phase1_status || "under_review"} t={t} />, ...(isAdmin ? [<Link className="workspace-link" href="/admin/organizations" key={`${item.id}-admin`}>{t("Open administration")}<Icon name="arrow" /></Link>] : [])],
-          }))} empty={t("No organizations are recorded yet.")} />
+          }))} empty={emptyRecordMessage("No organizations are recorded yet.")} />
         </Card>
       );
       break;
     case "requests":
       content = (
         <>
-          <Card title={t("Request register")} icon="clipboard" action={isAdmin ? changeLink("/admin/enquiries", t("Open administration")) : undefined}>
-            <DataTable headers={[t("Request"), t("Type"), t("Company / contact"), t("Product"), t("Status")]} rows={enquiryRows} empty={t("No requests have been received yet.")} />
-          </Card>
+          {publicView
+            ? <p className="workspace-callout">{t("Request details and contact information are hidden in the public view.")}</p>
+            : <Card title={t("Request register")} icon="clipboard" action={isAdmin ? changeLink("/admin/enquiries", t("Open administration")) : undefined}>
+              <DataTable headers={[t("Request"), t("Type"), t("Company / contact"), t("Product"), t("Status")]} rows={enquiryRows} empty={t("No requests have been received yet.")} />
+            </Card>}
           <div className="workspace-section-heading"><h2>{t("Service scope")}</h2></div>
           <div className="workspace-content-grid">
             {[
@@ -524,11 +540,15 @@ export default function WorkspaceApp({
       );
       break;
     case "flow":
-      content = <>{selected && selectedTransactionCard}{stageCards(false)}<p className="workspace-callout">{t("Stage progress reflects the current transaction record.")}</p></>;
+      content = <>{selected && selectedTransactionCard}{stageCards(false)}<p className="workspace-callout">{t(publicView ? "Public view does not display transaction-level progress." : "Stage progress reflects the current transaction record.")}</p></>;
       break;
     case "milestones": {
       const nextMilestone = payload.milestones.find((item) => !["completed", "complete", "cancelled"].includes(String(item.phase1_status || item.status).toLowerCase()));
       const progress = payload.milestones.length ? Math.round((completeMilestones / payload.milestones.length) * 100) : 0;
+      if (publicView) {
+        content = <p className="workspace-callout">{t("Milestone details and progress are hidden in the public view.")}</p>;
+        break;
+      }
       content = (
         <>
           {selected && selectedTransactionCard}
@@ -543,22 +563,28 @@ export default function WorkspaceApp({
             </Card>
           </div>
           <Card title={t("Milestone register")} icon="flag">
-            <DataTable headers={[t("Milestone"), t("Planned date"), t("Status"), t("Responsible party")]} rows={milestoneRows(payload.milestones)} empty={t("No milestones recorded for this transaction.")} />
+            <DataTable headers={[t("Milestone"), t("Planned date"), t("Status"), t("Responsible party")]} rows={milestoneRows(payload.milestones)} empty={emptyRecordMessage("No milestones recorded for this transaction.")} />
           </Card>
         </>
       );
       break;
     }
     case "documents":
-      content = <>{selected && selectedTransactionCard}<Card title={t("Document register")} icon="file"><DataTable headers={[t("Document"), t("Status"), t("Date recorded"), t("Responsible party")]} rows={documentRows(payload.documents)} empty={t("No documents recorded for this transaction.")} /></Card><p className="workspace-callout">{t("Document receipt is not equivalent to independent verification or technical certification.")}</p></>;
+      content = publicView
+        ? <p className="workspace-callout">{t("Document details and review statuses are hidden in the public view.")}</p>
+        : <>{selected && selectedTransactionCard}<Card title={t("Document register")} icon="file"><DataTable headers={[t("Document"), t("Status"), t("Date recorded"), t("Responsible party")]} rows={documentRows(payload.documents)} empty={emptyRecordMessage("No documents recorded for this transaction.")} /></Card><p className="workspace-callout">{t("Document receipt is not equivalent to independent verification or technical certification.")}</p></>;
       break;
     case "issues":
-      content = <>{selected && selectedTransactionCard}<Card title={t("Issue register")} icon="alert"><DataTable headers={[t("Issue"), t("Responsible party"), t("Next action"), t("Follow-up date"), t("Status")]} rows={issueRows(payload.issues)} empty={t("No issues recorded for this transaction.")} /></Card></>;
+      content = publicView
+        ? <p className="workspace-callout">{t("Issue details and follow-up actions are hidden in the public view.")}</p>
+        : <>{selected && selectedTransactionCard}<Card title={t("Issue register")} icon="alert"><DataTable headers={[t("Issue"), t("Responsible party"), t("Next action"), t("Follow-up date"), t("Status")]} rows={issueRows(payload.issues)} empty={emptyRecordMessage("No issues recorded for this transaction.")} /></Card></>;
       break;
     case "changes":
       content = (
         <>
-          {payload.issues.length ? <Card title={t("Current follow-up actions")} icon="alert"><DataTable headers={[t("Issue"), t("Responsible party"), t("Next action"), t("Follow-up date"), t("Status")]} rows={issueRows(payload.issues)} empty={t("No records are available for this view.")} /></Card> : <p className="workspace-callout">{t("There are no open issues in the selected transaction.")}</p>}
+          {publicView
+            ? <p className="workspace-callout">{t("Issue details and follow-up actions are hidden in the public view.")}</p>
+            : payload.issues.length ? <Card title={t("Current follow-up actions")} icon="alert"><DataTable headers={[t("Issue"), t("Responsible party"), t("Next action"), t("Follow-up date"), t("Status")]} rows={issueRows(payload.issues)} empty={t("No records are available for this view.")} /></Card> : <p className="workspace-callout">{t("There are no open issues in the selected transaction.")}</p>}
           <div className="workspace-content-grid">
             {[
               ["Identify", "An issue or change is identified against the agreed plan."],
@@ -591,13 +617,13 @@ export default function WorkspaceApp({
       content = (
         <>
           <div className="workspace-content-grid">
-            <Card title={t("Provider network")} icon="building"><p>{t("Organizations and counterparties currently recorded in the workspace.")}</p><strong className="workspace-progress-count">{payload.organizations.length}</strong></Card>
+            <Card title={t("Provider network")} icon="building"><p>{t(publicView ? "Aggregate organization count only; provider names and details are private." : "Organizations and counterparties currently recorded in the workspace.")}</p><strong className="workspace-progress-count">{publicView ? publicSummary.organizations : payload.organizations.length}</strong></Card>
             <Card title={t("Current commercial focus and future expansion")} icon="globe">
-              {countries.size ? <ul className="workspace-list">{[...countries.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([country, count]) => <li key={country}>{country}<span>{count}</span></li>)}</ul> : <EmptyState>{t("No organizations are recorded yet.")}</EmptyState>}
+              {countries.size ? <ul className="workspace-list">{[...countries.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([country, count]) => <li key={country}>{country}<span>{count}</span></li>)}</ul> : <EmptyState>{emptyRecordMessage("No organizations are recorded yet.")}</EmptyState>}
             </Card>
           </div>
           <Card title={t("Organization register")} icon="building">
-            <DataTable headers={[t("Organization"), t("Location"), t("Sector"), t("Type")]} rows={payload.organizations.map((item) => ({ key: item.id, cells: [<strong key={`${item.id}-name`}>{item.name}</strong>, item.country || t("Not recorded"), item.sector || t("Not recorded"), item.phase1_type || item.organization_type || t("Other")] }))} empty={t("No organizations are recorded yet.")} />
+            <DataTable headers={[t("Organization"), t("Location"), t("Sector"), t("Type")]} rows={payload.organizations.map((item) => ({ key: item.id, cells: [<strong key={`${item.id}-name`}>{item.name}</strong>, item.country || t("Not recorded"), item.sector || t("Not recorded"), item.phase1_type || item.organization_type || t("Other")] }))} empty={emptyRecordMessage("No organizations are recorded yet.")} />
           </Card>
         </>
       );
@@ -639,16 +665,30 @@ export default function WorkspaceApp({
         : <EmptyState>{t("No records are available for this view.")}</EmptyState>;
       content = (
         <>
-          <div className="workspace-stats">
-            <article><span>{t("Transactions")}</span><strong>{payload.transactions.length}</strong><small>{t("Total records")}</small></article>
-            <article><span>{t("Organizations")}</span><strong>{payload.organizations.length}</strong><small>{t("Total records")}</small></article>
-            <article><span>{t("Requests")}</span><strong>{payload.enquiries.length}</strong><small>{t("Total records")}</small></article>
-            <article><span>{t("Open issues")}</span><strong>{openIssues.length}</strong><small>{t("Require follow-up")}</small></article>
-          </div>
-          <div className="workspace-content-grid">
-            <Card title={t("Milestone status")} icon="flag">{reportBars(milestoneCounts)}</Card>
-            <Card title={t("Document status")} icon="file">{reportBars(documentCounts)}</Card>
-          </div>
+          {publicView ? (
+            <>
+              <div className="workspace-stats">
+                <article><span>{t("Transactions")}</span><strong>{publicSummary.transactions}</strong><small>{t("Aggregate total")}</small></article>
+                <article><span>{t("Organizations")}</span><strong>{publicSummary.organizations}</strong><small>{t("Aggregate total")}</small></article>
+                <article><span>{t("Requests")}</span><strong>{t("Private")}</strong><small>{t("Details are not public")}</small></article>
+                <article><span>{t("Operational records")}</span><strong>{t("Private")}</strong><small>{t("Details are not public")}</small></article>
+              </div>
+              <p className="workspace-callout">{t("Detailed report breakdowns are hidden in the public view.")}</p>
+            </>
+          ) : (
+            <>
+              <div className="workspace-stats">
+                <article><span>{t("Transactions")}</span><strong>{payload.transactions.length}</strong><small>{t("Total records")}</small></article>
+                <article><span>{t("Organizations")}</span><strong>{payload.organizations.length}</strong><small>{t("Total records")}</small></article>
+                <article><span>{t("Requests")}</span><strong>{payload.enquiries.length}</strong><small>{t("Total records")}</small></article>
+                <article><span>{t("Open issues")}</span><strong>{openIssues.length}</strong><small>{t("Require follow-up")}</small></article>
+              </div>
+              <div className="workspace-content-grid">
+                <Card title={t("Milestone status")} icon="flag">{reportBars(milestoneCounts)}</Card>
+                <Card title={t("Document status")} icon="file">{reportBars(documentCounts)}</Card>
+              </div>
+            </>
+          )}
         </>
       );
       break;
@@ -658,9 +698,9 @@ export default function WorkspaceApp({
         <div className="workspace-content-grid">
           <Card title={t("Workspace guidance")} icon="help">
             <div className="workspace-help">
-              <details open><summary>{t("Are transaction records live?")}</summary><p>{t("Transaction, milestone, document, issue, organization and enquiry records on the operational pages are read from your authenticated Supabase workspace.")}</p></details>
+              <details open><summary>{t("Are transaction records live?")}</summary><p>{t(publicView ? "The public view shows aggregate transaction and organization counts only; record-level information remains private." : "Transaction, milestone, document, issue, organization and enquiry records on the operational pages are read from your authenticated Supabase workspace.")}</p></details>
               <details><summary>{t("What does a status mean?")}</summary><p>{t("Each status reflects the current recorded state of an individual item, not a universal provider certification.")}</p></details>
-              <details><summary>{t("Where can I update records?")}</summary><p>{t("Use the linked administration pages to manage transactions, organizations, enquiries and requirements.")}</p></details>
+              <details><summary>{t("Where can I update records?")}</summary><p>{t(publicView ? "Sign in through the appropriate workspace to access authorized operations." : "Use the linked administration pages to manage transactions, organizations, enquiries and requirements.")}</p></details>
             </div>
           </Card>
           <Card title={t("Service boundaries")} icon="shield">
@@ -707,18 +747,20 @@ export default function WorkspaceApp({
         <div className="workspace-navigation" id="workspace-navigation">{visibleNav}</div>
         <div className="workspace-account">
           <span className="workspace-account-icon"><Icon name="shield" /></span>
-          <span className="workspace-account-details"><strong>{t(payload.account.role === "viewer" ? "Read-only workspace" : "Live workspace")}</strong><small>{t(payload.account.role)}</small></span>
-          <form action={signOutAction} className="workspace-logout">
-            <button
-              aria-label="Logout session"
-              className="workspace-logout-button"
-              data-tooltip="Logout session"
-              title="Logout session"
-              type="submit"
-            >
-              <Icon name="power" />
-            </button>
-          </form>
+          <span className="workspace-account-details"><strong>{t(publicView ? "Public read-only view" : payload.account.role === "viewer" ? "Read-only workspace" : "Live workspace")}</strong><small>{t(publicView ? "No sign-in required" : payload.account.role)}</small></span>
+          {signOutAction && (
+            <form action={signOutAction} className="workspace-logout">
+              <button
+                aria-label="Logout session"
+                className="workspace-logout-button"
+                data-tooltip="Logout session"
+                title="Logout session"
+                type="submit"
+              >
+                <Icon name="power" />
+              </button>
+            </form>
+          )}
         </div>
       </aside>
       <div className="workspace-main">
@@ -761,10 +803,10 @@ export default function WorkspaceApp({
             </div>
           )}
           {view !== "overview" && dbStatus.state === "connected" && (
-            <div className="workspace-notice is-live" role="status"><Icon name="info" /><span>{t("Records on this page are loaded from your authenticated Supabase workspace.")}</span></div>
+            <div className="workspace-notice is-live" role="status"><Icon name="info" /><span>{t(publicView ? "Public view: only aggregate counts are shown; record details remain private." : "Records on this page are loaded from your authenticated Supabase workspace.")}</span></div>
           )}
           {content}
-          <footer className="workspace-footer"><span>© GlobxLink · {t("Trade coordination")}</span><span>{t(dbStatus.state === "connected" ? "Live Supabase records" : dbStatus.label)}</span></footer>
+          <footer className="workspace-footer"><span>© GlobxLink · {t("Trade coordination")}</span><span>{t(publicView ? "Public view · aggregate counts only" : dbStatus.state === "connected" ? "Live Supabase records" : dbStatus.label)}</span></footer>
         </main>
       </div>
     </div>

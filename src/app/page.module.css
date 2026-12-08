@@ -10,9 +10,13 @@
 .secondary { color: #0b296c; border: 1px solid #cbd6e1; }
 .secondary:hover { border-color: #0b296c; background: #f5f8fc; }
 .footer { padding: 20px; text-align: center; color: #8293a8; font-size: 13px; }
-.status { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 22px; padding: 6px 14px; border-radius: 999px; border: 1px solid; font-size: 13px; font-weight: 700; }
+.notice { position: fixed; z-index: 20; top: 20px; left: 50%; display: flex; align-items: flex-start; gap: 10px; width: max-content; max-width: min(440px, calc(100vw - 32px)); padding: 12px 16px; border: 1px solid; border-radius: 12px; box-shadow: 0 8px 28px rgba(11, 41, 108, .14); transform: translateX(-50%); font-size: 14px; text-align: left; }
+.noticeText { display: block; }
+.noticeText small { margin-left: 5px; font-size: 12px; font-weight: 500; line-height: 1.4; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .connected { color: #13795b; background: #ecfaf4; border-color: #b6e8d3; }
-.connected .dot { box-shadow: 0 0 0 3px rgba(19, 121, 91, .18); }
+.connected .dot { animation: statusBlink 1s ease-in-out infinite; }
 .setup { color: #9a6200; background: #fff7e6; border-color: #f4dba6; }
 .down { color: #b42318; background: #fef1f0; border-color: #f6c7c2; }
+@keyframes statusBlink { 50% { opacity: .25; box-shadow: 0 0 0 4px rgba(19, 121, 91, .14); } }
+@media (prefers-reduced-motion: reduce) { .connected .dot { animation: none; } }

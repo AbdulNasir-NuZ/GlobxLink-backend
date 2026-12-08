@@ -38,7 +38,7 @@ The architecture is intended to support additional integrations, improved data m
 ## Setup
 
 1. Create a Supabase project.
-2. In the project root, create `.env.local` with `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (or the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY`). Add `SUPABASE_SECRET_KEY` for protected internal APIs and admin setup; it is server-only and must never be exposed in frontend code. The legacy `SUPABASE_SERVICE_ROLE_KEY` is also accepted.
+2. In the project root, create `.env.local` with `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (or the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY`). Add `SUPABASE_SECRET_KEY` for protected internal APIs, admin setup, and the public workspace's aggregate counts; it is server-only and must never be exposed in frontend code. The legacy `SUPABASE_SERVICE_ROLE_KEY` is also accepted.
 3. Run the migrations in order in the Supabase SQL Editor:
    - `supabase/migrations/202611290001_initial_backend.sql`
    - `supabase/migrations/202611300001_phase1_backend.sql`
@@ -48,11 +48,11 @@ The architecture is intended to support additional integrations, improved data m
 5. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (and optionally `USER_EMAIL` and `USER_PASSWORD` for a read-only viewer) in `.env.local` and in Vercel. These are the only logins `/login` accepts: the email and password are checked against these values, not against the database. On a successful login the server creates or updates the matching Supabase account itself (same password, admin or viewer role, active), because the database rules and audit log identify people by that account. Changing a password in the env takes effect at the next login. `npm run setup:users` does the same sync ahead of time and is optional.
 6. Restart the Next.js server after changing `.env.local`; run `npm install` and `npm run dev`.
 
-The app shows a setup guide instead of crashing if Supabase credentials are missing or still contain the example placeholders. `GET /api` reports whether the backend has its required configuration. Workspace reads use the publishable key with the signed-in user's session and database row-level security; protected internal APIs additionally require the server-only secret key. Database-backed pages and submissions remain unavailable until real credentials are provided and the migration has run.
+The app shows a setup guide instead of crashing if Supabase credentials are missing or still contain the example placeholders. `GET /api` reports whether the backend has its required configuration. The signed-out `/workspace` view requires no visitor credentials and returns only aggregate transaction and organization counts; record-level information remains hidden. Signed-in authorized users continue to see workspace records under database row-level security. Protected internal APIs additionally require the server-only secret key. Database-backed pages and submissions remain unavailable until real credentials are provided and the migration has run.
 
 The admin workspace is available in English, Arabic, Turkish, and French. The language selector changes the interface language only; authentication and Supabase data remain unchanged.
 
-The matching coordination workspace is available at `/workspace`. It preserves the multilingual workspace interface and loads transactions, organizations, enquiries, milestones, documents, issues, and requirements from Supabase for the signed-in user. Record links open the corresponding administration pages.
+The coordination workspace is available at `/workspace`. Signed-out visitors receive a read-only public summary in the multilingual interface. Signed-in admins, operations staff, and viewers retain their authenticated workspace data; public visitors do not receive transaction, organization, enquiry, milestone, document, issue, or requirement details.
 
 ## Checks
 
@@ -96,7 +96,7 @@ The matching coordination workspace is available at `/workspace`. It preserves t
 - `POST /logout` — ends the session and returns to `/login`
 - `scripts/apply-migrations.sh check|apply <file>` — runs migrations against the linked Supabase database with `psql` in Docker; needs `SUPABASE_DB_PASSWORD` in `.env.local`
 
-`src/proxy.ts` (Next 16's name for middleware) refreshes the Supabase session and sends signed-out visitors of `/admin` to `/login?next=…`. `/workspace` is public: signed-out visitors see the illustrative V1.3 workspace, signed-in users see live Supabase records. The landing, login, admin and workspace pages share one language choice (English, Arabic, Turkish, French), stored in the `gxl-language` cookie. The landing page offers **User login** (returns to `/workspace`) and **Admin login** (returns to `/admin`).
+`src/proxy.ts` (Next 16's name for middleware) refreshes the Supabase session and sends signed-out visitors of `/admin` to `/login?next=…`. `/workspace` is public: signed-out visitors see aggregate counts and public reference content, while signed-in authorized viewers retain live records. The landing, login, admin and workspace pages share one language choice (English, Arabic, Turkish, French), stored in the `gxl-language` cookie. The landing page offers **User login** (returns to `/workspace`) and **Admin login** (returns to `/admin`).
 
 ## Public and internal API routes
 

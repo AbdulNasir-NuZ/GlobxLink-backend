@@ -77,6 +77,7 @@ export type WorkspaceRequirement = Record<string, string | null>;
 
 export type WorkspacePayload = {
   account: { email: string | null; name: string | null; role: string };
+  publicSummary?: { transactions: number; organizations: number };
   transactions: WorkspaceTransaction[];
   organizations: WorkspaceOrganization[];
   enquiries: WorkspaceEnquiry[];
@@ -109,6 +110,37 @@ export function summarizeRequirements(rows: RequirementRow[]): WorkspaceRequirem
     summary[category] = current.length ? current.join("; ") : legacy;
   }
   return [summary];
+}
+
+export async function loadPublicWorkspacePayload(
+  supabase: SupabaseClient,
+  account: WorkspacePayload["account"],
+): Promise<WorkspacePayload> {
+  const [transactionsResult, organizationsResult] = await Promise.all([
+    supabase.from("transactions")
+      .select("id", { count: "exact", head: true })
+      .is("archived_at", null),
+    supabase.from("organizations")
+      .select("id", { count: "exact", head: true })
+      .is("archived_at", null),
+  ]);
+  if (transactionsResult.error) throw new Error(`Could not load public transaction summary: ${transactionsResult.error.message}`);
+  if (organizationsResult.error) throw new Error(`Could not load public organization summary: ${organizationsResult.error.message}`);
+
+  return {
+    account,
+    publicSummary: {
+      transactions: transactionsResult.count ?? 0,
+      organizations: organizationsResult.count ?? 0,
+    },
+    transactions: [],
+    organizations: [],
+    enquiries: [],
+    milestones: [],
+    documents: [],
+    issues: [],
+    requirements: [],
+  };
 }
 
 const transactionColumns = "id,reference,title,product,product_name,corridor,sector,buyer_id,supplier_id,origin_country,destination_country,current_stage,stage,status,start_date,target_completion_date,updated_at,created_at";

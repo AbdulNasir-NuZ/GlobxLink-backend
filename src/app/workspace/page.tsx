@@ -5,14 +5,16 @@ import { signOut } from "../auth-actions";
 import { getAdminLanguage } from "@/lib/admin-i18n";
 import { getDbStatus, type DbStatus } from "@/lib/db-status";
 import { hasSupabasePublicConfig } from "@/lib/supabase-config";
+import { createAdminClient } from "@/lib/supabase";
 import { createServerSupabase } from "@/lib/supabase-server";
 import WorkspaceApp from "./WorkspaceApp";
-import { loadWorkspacePayload, type WorkspacePayload } from "./workspace-data";
+import { loadPublicWorkspacePayload, loadWorkspacePayload, type WorkspacePayload } from "./workspace-data";
 
 export const dynamic = "force-dynamic";
 
 const emptyPayload = (account: WorkspacePayload["account"]): WorkspacePayload => ({
   account,
+  publicSummary: { transactions: 0, organizations: 0 },
   transactions: [],
   organizations: [],
   enquiries: [],
@@ -39,7 +41,7 @@ export default async function WorkspacePage({
           <BrandLogo className="setup-logo" height={360} priority width={684} />
           <span className="eyebrow">Workspace setup required</span>
           <h1>Connect this workspace to Supabase</h1>
-          <p>Workspace access requires a configured Supabase project and an authenticated account.</p>
+          <p>The public workspace summary requires Supabase configuration on the server.</p>
         </section>
       </main>
     );
@@ -52,35 +54,44 @@ export default async function WorkspacePage({
   ]);
   const selectedId = transaction && /^[0-9a-f-]{36}$/i.test(transaction) ? transaction : null;
   const supabase = await createServerSupabase();
-  const { data: auth, error: authError } = await supabase.auth.getUser();
-  if (authError || !auth.user) redirect(`/login?next=${encodeURIComponent("/workspace")}`);
+  const { data: auth } = await supabase.auth.getUser();
+  let publicView = !auth.user;
+  let account: WorkspacePayload["account"] = { email: null, name: "Public view", role: "viewer" };
 
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("active,role,display_name")
-    .eq("id", auth.user.id)
-    .maybeSingle();
-  if (profileError) throw new Error(`Could not verify workspace access: ${profileError.message}`);
-  if (!profile?.active) redirect("/login");
-  if (profile.role === "user") redirect("/dashboard");
-  if (!["admin", "operations", "viewer"].includes(profile.role ?? "")) redirect("/login");
+  if (auth.user) {
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("active,role,display_name")
+      .eq("id", auth.user.id)
+      .maybeSingle();
+    if (profileError) throw new Error(`Could not verify workspace access: ${profileError.message}`);
+    if (!profile?.active) redirect("/login");
+    if (profile.role === "user") redirect("/dashboard");
+    if (!["admin", "operations", "viewer"].includes(profile.role ?? "")) redirect("/login");
 
-  const account = {
-    email: auth.user.email ?? null,
-    name: profile.display_name ?? null,
-    role: profile.role,
-  };
+    account = {
+      email: auth.user.email ?? null,
+      name: profile.display_name ?? null,
+      role: profile.role,
+    };
+    publicView = false;
+  }
+
   let payload = emptyPayload(account);
   let problem: string | undefined;
   let schemaProblem = false;
   try {
-    payload = await loadWorkspacePayload(supabase, account, selectedId);
+    payload = publicView
+      ? await loadPublicWorkspacePayload(createAdminClient(), account)
+      : await loadWorkspacePayload(supabase, account, selectedId);
   } catch (error) {
-    console.error("workspace load failed", error);
+    console.error(publicView ? "public workspace summary load failed" : "workspace load failed", error);
     schemaProblem = isSchemaError(error);
     problem = schemaProblem
       ? "The database schema is out of date. Run every migration in supabase/migrations, then reload."
-      : "Workspace records could not be loaded. Try again shortly.";
+      : publicView
+        ? "The public workspace summary could not be loaded. Try again shortly."
+        : "Workspace records could not be loaded. Try again shortly.";
   }
 
   let dbStatus: DbStatus = await getDbStatus();
@@ -100,7 +111,8 @@ export default async function WorkspacePage({
       language={language}
       payload={payload}
       problem={problem}
-      signOutAction={signOut}
+      publicView={publicView}
+      signOutAction={publicView ? undefined : signOut}
     />
   );
 }
