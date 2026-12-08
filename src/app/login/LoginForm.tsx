@@ -11,14 +11,17 @@ export type LoginText = Record<
   "eyebrow" | "title" | "email" | "password" | "submit" | "submitting" | "failed" | "notConfigured" | "home" | "language",
   string
 > & { errors: Record<string, string> };
+export type LoginMode = "admin" | "user";
 
 export default function LoginForm({
   language,
+  mode,
   next,
   supabaseConfigured,
   text,
 }: {
   language: AdminLanguage;
+  mode: LoginMode;
   next: string;
   supabaseConfigured: boolean;
   text: LoginText;
@@ -38,7 +41,7 @@ export default function LoginForm({
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, mode }),
       });
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
@@ -62,7 +65,11 @@ export default function LoginForm({
   return (
     <main className="login-page">
       <div className="public-topbar">
-        <Link href="/">{text.home}</Link>
+        <Link aria-label={text.home} className="public-home-link" href="/" title={text.home}>
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="m3 10 9-7 9 7M5 9.5V21h14V9.5M9 21v-7h6v7" />
+          </svg>
+        </Link>
         <AdminLanguagePicker currentLanguage={language} label={text.language} />
       </div>
       <form className="login-card" onSubmit={signIn}>

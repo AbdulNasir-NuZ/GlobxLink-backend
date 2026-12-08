@@ -27,8 +27,8 @@ vi.mock("@/lib/supabase", () => ({
 }));
 
 const { POST } = await import("@/app/api/auth/login/route");
-const login = (email: string, password: string) =>
-  POST(new Request("http://localhost/api/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password }) }));
+const login = (email: string, password: string, mode: "admin" | "user" = "admin") =>
+  POST(new Request("http://localhost/api/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password, mode }) }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -45,6 +45,18 @@ describe("POST /api/auth/login", () => {
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({ error: "Invalid login credentials" });
     expect(state.signIn).not.toHaveBeenCalled();
+  });
+
+  it("rejects admin and user credentials on the wrong sign-in page before touching Supabase", async () => {
+    const adminOnUserPage = await login("admin@example.test", "admin-pass", "user");
+    const userOnAdminPage = await login("user@example.test", "user-pass", "admin");
+
+    expect(adminOnUserPage.status).toBe(401);
+    expect(userOnAdminPage.status).toBe(401);
+    expect(await adminOnUserPage.json()).toEqual({ error: "Invalid login credentials" });
+    expect(await userOnAdminPage.json()).toEqual({ error: "Invalid login credentials" });
+    expect(state.signIn).not.toHaveBeenCalled();
+    expect(state.createUser).not.toHaveBeenCalled();
   });
 
   it("creates the Supabase account on first login and makes it an active admin", async () => {
@@ -68,7 +80,7 @@ describe("POST /api/auth/login", () => {
     state.listUsers.mockResolvedValue({ data: { users: [{ id: "u2", email: "user@example.test" }] }, error: null });
     state.updateUserById.mockResolvedValue({ data: { user: { id: "u2" } }, error: null });
 
-    const response = await login("user@example.test", "user-pass");
+    const response = await login("user@example.test", "user-pass", "user");
     expect(response.status).toBe(200);
     expect(state.updateUserById).toHaveBeenCalledWith("u2", { password: "user-pass", email_confirm: true });
     expect(state.createUser).not.toHaveBeenCalled();

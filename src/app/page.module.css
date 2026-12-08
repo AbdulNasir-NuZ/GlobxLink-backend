@@ -1,6 +1,6 @@
 .page { min-height: 100vh; display: flex; flex-direction: column; background: #fff; color: #19345b; }
 .hero { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 48px 24px; }
-.logo { height: 72px; width: auto; margin-bottom: 28px; }
+.logo { display: block; width: min(137px, 70vw); height: 72px; margin-bottom: 28px; }
 .hero h1 { margin: 0 0 14px; max-width: 640px; color: #0b296c; font-size: clamp(32px, 5vw, 48px); line-height: 1.15; letter-spacing: -.02em; }
 .hero p { margin: 0; max-width: 480px; color: #5b6f86; font-size: 17px; line-height: 1.6; }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 36px; }

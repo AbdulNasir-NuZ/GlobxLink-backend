@@ -50,6 +50,8 @@ const translations: Record<string, readonly [string, string, string]> = {
   "Immutable history": ["سجل غير قابل للتغيير", "Değiştirilemez geçmiş", "Historique inaltérable"],
   "Governance": ["الحوكمة", "Yönetişim", "Gouvernance"],
   "Admin": ["مسؤول", "Yönetici", "Administrateur"],
+  "Admin sign in": ["تسجيل دخول المسؤول", "Yönetici girişi", "Connexion administrateur"],
+  "User sign in": ["تسجيل دخول المستخدم", "Kullanıcı girişi", "Connexion utilisateur"],
   "Viewer": ["مشاهد", "Görüntüleyici", "Lecteur"],
   "Created": ["تم الإنشاء", "Oluşturuldu", "Créé"],
   "Updated": ["تم التحديث", "Güncellendi", "Mis à jour"],

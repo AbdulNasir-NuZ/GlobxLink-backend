@@ -239,6 +239,10 @@ html[dir="rtl"] body { font-family: Tahoma, Arial, sans-serif; }
 .public-topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 24px; width: 100%; }
 .public-topbar a { color: #0b296c; font-size: 13px; font-weight: 700; text-decoration: none; }
 .public-topbar a:hover { text-decoration: underline; }
+.public-topbar .public-home-link { display: inline-flex; width: 38px; height: 38px; align-items: center; justify-content: center; border: 1px solid #cbd6e1; border-radius: 9px; background: #fff; transition: background .15s ease, border-color .15s ease; }
+.public-topbar .public-home-link:hover { border-color: #0b296c; background: #f5f8fc; text-decoration: none; }
+.public-home-link svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+.public-home-link:focus-visible { outline: 2px solid #0b296c; outline-offset: 2px; }
 .public-topbar .language-picker { color: #61758e; }
 .public-topbar .language-picker select { border: 1px solid #cbd6e1; }
 .login-page { grid-template-rows: auto 1fr; place-items: start center; }

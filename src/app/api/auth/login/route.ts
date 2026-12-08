@@ -8,6 +8,7 @@ import { createServerSupabase } from "@/lib/supabase-server";
 const bodySchema = z.object({
   email: z.string().trim().min(1).max(320),
   password: z.string().min(1).max(200),
+  mode: z.enum(["admin", "user"]),
 });
 
 const INVALID = "Invalid login credentials";
@@ -54,7 +55,8 @@ export async function POST(request: Request) {
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   const account = parsed.success ? matchEnvAccount(parsed.data.email, parsed.data.password) : null;
-  if (!account) {
+  const expectedRole = parsed.success ? (parsed.data.mode === "admin" ? "admin" : "viewer") : null;
+  if (!account || account.role !== expectedRole) {
     await new Promise((resolve) => setTimeout(resolve, 400));
     return json(request, { error: INVALID }, { status: 401 });
   }
