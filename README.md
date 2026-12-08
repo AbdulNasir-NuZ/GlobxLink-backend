@@ -1,6 +1,39 @@
 # GlobxLink Backend
 
-Backend-only Next.js application for public enquiries and the GlobxLink internal operations workspace.
+GlobxLink Backend is a dedicated backend application built with Next.js to support the core functionality, data management, and internal operations of the GlobxLink platform.
+
+It provides a centralised infrastructure for handling public enquiries, managing trade coordination requests, processing transaction records, and supporting secure internal workspace operations.
+
+The application is designed with a structured API architecture to enable reliable communication between the GlobxLink frontend and backend services. It handles incoming requests, data processing, authentication, access control, and secure file operations.
+
+Built to support GlobxLink's global cross-border trade coordination ecosystem, the backend provides a scalable foundation for managing business enquiries, service requests, provider information, and operational workflows.
+
+## Core Features
+
+- **Public Enquiry Management:** Receive, validate, process, and store enquiries submitted through the GlobxLink website.
+- **API Infrastructure:** Provide structured REST API endpoints for frontend and backend communication.
+- **Internal Operations Workspace:** Support internal teams with centralised access to operational records and trade coordination activities.
+- **Authentication & Access Control:** Manage authorised access to protected resources and internal workspace functionality.
+- **Transaction Management:** Create, retrieve, update, and manage transaction records.
+- **Secure File Handling:** Support controlled file access and signed URL generation.
+- **Database Integration:** Store and retrieve application data through a connected database.
+- **Environment Configuration:** Manage application settings, API access, and service integrations through environment variables.
+
+## Technology Stack
+
+- Next.js
+- TypeScript
+- REST API
+- Database Integration
+- Authentication & Authorisation
+- Vercel Deployment
+- Hostinger Infrastructure
+
+## Project Purpose
+
+The GlobxLink Backend serves as the operational and technical foundation of the GlobxLink platform. It separates backend services from the public-facing website, enabling independent development, deployment, maintenance, and future expansion.
+
+The architecture is intended to support additional integrations, improved data management, and new operational capabilities as the GlobxLink platform evolves.
 
 ## Setup
 
