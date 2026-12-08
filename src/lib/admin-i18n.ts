@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { adminLanguages, type AdminLanguage } from "./admin-languages";
 import { referenceTranslations } from "./reference-i18n";
+import { humanize } from "./format";
 
 const translations: Record<string, readonly [string, string, string]> = {
   "Operations": ["العمليات", "Operasyonlar", "Opérations"],
@@ -169,11 +170,14 @@ const translations: Record<string, readonly [string, string, string]> = {
   "Outcome": ["النتيجة", "Sonuç", "Résultat"],
 };
 
-export function translate(language: AdminLanguage, text: string): string {
-  if (language === "en") return text;
+export function translate(language: AdminLanguage, text: string | null | undefined): string {
+  if (!text) return "";
+  // Database values such as "not_started" read as "Not started".
+  const readable = humanize(text);
+  if (language === "en") return readable;
   const index = language === "ar" ? 0 : language === "tr" ? 1 : 2;
   const normalized = text.replaceAll("_", " ").replace(/^./u, (character) => character.toLocaleUpperCase("en"));
-  return translations[text]?.[index] ?? translations[normalized]?.[index] ?? referenceTranslations[text]?.[index] ?? text;
+  return translations[text]?.[index] ?? translations[normalized]?.[index] ?? referenceTranslations[text]?.[index] ?? readable;
 }
 
 export async function getAdminLanguage(): Promise<AdminLanguage> {
